@@ -3,10 +3,7 @@ import { CustomEditor, type ExtensionAPI, type ExtensionContext } from "@earendi
 type Mode = "plan" | "execute";
 
 const modes: Mode[] = ["plan", "execute"];
-const instructions: Record<Mode, string> = {
-  plan: "PLAN: Investigate and propose a plan. Do not edit code or change state, even if asked to. Temporary files for investigation are permitted.",
-  execute: "EXECUTE: Make the requested changes. Edit code and run checks when needed.",
-};
+const planInstruction = "PLAN: Investigate and propose a plan. Do not edit code or change state, even if asked to. Temporary files for investigation are permitted.";
 
 export default function modeExtension(pi: ExtensionAPI): void {
   let mode: Mode = "execute";
@@ -39,13 +36,16 @@ export default function modeExtension(pi: ExtensionAPI): void {
     handler: async (ctx) => setMode(mode === "plan" ? "execute" : "plan", ctx),
   });
 
-  pi.on("before_agent_start", async () => ({
-    message: {
-      customType: "mode-instruction",
-      content: `<system-message>\n${instructions[mode]}\n</system-message>`,
-      display: false,
-    },
-  }));
+  pi.on("before_agent_start", async () => {
+    if (mode !== "plan") return;
+    return {
+      message: {
+        customType: "mode-instruction",
+        content: `<system-message>\n${planInstruction}\n</system-message>`,
+        display: false,
+      },
+    };
+  });
 
   pi.on("session_start", async (_event, ctx) => {
     mode = "execute";
