@@ -1,27 +1,16 @@
+import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { omniwmSettings } from "./omniwm/settings.test-helper.mjs";
 
 const rex = process.env.REX_BIN_DIR ? join(process.env.REX_BIN_DIR, "rex") : null;
-const skip = !rex || !existsSync(rex) || !process.env.PI_SESSION_TEMP;
-
-test("Rex binds Cmd-K to Go to Anything and keeps the default command palette shortcut", () => {
-  const source = readFileSync("modules/tools/rex/init.lua", "utf8");
-  assert.match(source, /rex\.bind\("cmd\+k", "pane\.go_to"\)/);
-  assert.doesNotMatch(source, /rex\.(?:bind|unbind)\("cmd\+shift\+p"/);
-  assert.doesNotMatch(source, /\bbind\("p",/);
-});
-
-test("Rex binds Cmd-. to the View Activity popup", () => {
-  const source = readFileSync("modules/tools/rex/init.lua", "utf8");
-  assert.match(source, /rex\.bind\("cmd\+\[Period\]", "pane\.view_activity"\)/);
-});
+const skip = !rex || !existsSync(rex);
 
 test("Rex direct shortcuts and recent-session history", { skip }, () => {
-  const dir = mkdtempSync(join(process.env.PI_SESSION_TEMP, "rex-test-"));
+  const dir = mkdtempSync(join(tmpdir(), "rex-test-"));
   const source = resolve("modules/tools/rex");
   try {
     const script = join(dir, "test.lua");

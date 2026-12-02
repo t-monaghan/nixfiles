@@ -1,3 +1,4 @@
+import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readlinkSync, rmSync, symlinkSync } from "node:fs";
@@ -7,7 +8,7 @@ import test from "node:test";
 const script = new URL("./claude-code-work-skills.sh", import.meta.url).pathname;
 
 test("installs work skills, updates repositories, and preserves existing skills", () => {
-  const root = mkdtempSync(path.join(process.env.PI_SESSION_TEMP ?? process.env.TMPDIR, "claude-work-skills-"));
+  const root = mkdtempSync(path.join(tmpdir(), "claude-work-skills-"));
   try {
     const bin = path.join(root, "bin");
     const repos = path.join(root, "repos");

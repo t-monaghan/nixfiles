@@ -1,3 +1,4 @@
+import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -49,8 +50,8 @@ test("worktree rows use PR numbers for merged PRs too", () => {
 });
 
 for (const kind of ["wt", "pr", "cancel-repo", "cancel-worktree", "github-unavailable", "current-repo", "current-worktree", "not-a-repo", "search-repo", "search-hidden-prefix"]) {
-  test(`worktree picker: ${kind}`, { skip: !process.env.PI_SESSION_TEMP }, () => {
-    const dir = mkdtempSync(join(process.env.PI_SESSION_TEMP, "rex-worktree-test-"));
+  test(`worktree picker: ${kind}`, () => {
+    const dir = mkdtempSync(join(tmpdir(), "rex-worktree-test-"));
     const home = join(dir, "home");
     const repo = join(home, "dev", "repo with spaces");
     mkdirSync(repo, { recursive: true });

@@ -1,3 +1,4 @@
+import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -27,8 +28,8 @@ test("shortcut rows include configured keys, titles, and arguments", () => {
 });
 
 for (const status of [0, 1, 130, 2]) {
-  test(`shortcuts popup handles fzf status ${status}`, { skip: !process.env.PI_SESSION_TEMP }, () => {
-    const dir = mkdtempSync(join(process.env.PI_SESSION_TEMP, "rex-shortcuts-test-"));
+  test(`shortcuts popup handles fzf status ${status}`, () => {
+    const dir = mkdtempSync(join(tmpdir(), "rex-shortcuts-test-"));
     try {
       writeFileSync(join(dir, "rex"), `#!/bin/bash\nprintf '%s' '${JSON.stringify(fixture)}'\n`, { mode: 0o755 });
       writeFileSync(join(dir, "fzf"), `#!/bin/bash
@@ -52,9 +53,9 @@ exit ${status}
 
 const rex = process.env.REX_BIN_DIR && join(process.env.REX_BIN_DIR, "rex");
 test("shortcut actions bind the requested keys and open a focused floating layer", {
-  skip: !rex || !existsSync(rex) || !process.env.PI_SESSION_TEMP,
+  skip: !rex || !existsSync(rex),
 }, () => {
-  const dir = mkdtempSync(join(process.env.PI_SESSION_TEMP, "rex-shortcut-actions-"));
+  const dir = mkdtempSync(join(tmpdir(), "rex-shortcut-actions-"));
   try {
     const script = join(dir, "test.lua");
     writeFileSync(script, `

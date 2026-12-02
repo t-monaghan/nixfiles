@@ -1,3 +1,4 @@
+import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -5,10 +6,10 @@ import { spawnSync } from "node:child_process";
 import test from "node:test";
 
 const rex = process.env.REX_BIN_DIR ? join(process.env.REX_BIN_DIR, "rex") : null;
-const skip = !rex || !existsSync(rex) || !process.env.PI_SESSION_TEMP;
+const skip = !rex || !existsSync(rex);
 
 test("configured Rex sessions create, reuse, and order sessions", { skip }, () => {
-  const dir = mkdtempSync(join(process.env.PI_SESSION_TEMP, "rex-configured-test-"));
+  const dir = mkdtempSync(join(tmpdir(), "rex-configured-test-"));
   try {
     const script = join(dir, "test.lua");
     writeFileSync(script, `

@@ -1,3 +1,4 @@
+import { tmpdir } from "node:os";
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
@@ -7,7 +8,7 @@ import { join, resolve } from "node:path";
 const extension = resolve(import.meta.dirname, "pi-coding-agent/extensions/hud-registry.ts");
 
 test("registry tracks permission prompts and questions and clears them on session switch", () => {
-  const dir = mkdtempSync(join(process.env.PI_SESSION_TEMP, "hud-registry-test-"));
+  const dir = mkdtempSync(join(tmpdir(), "hud-registry-test-"));
   try {
     const script = `
       import register from ${JSON.stringify(extension)};

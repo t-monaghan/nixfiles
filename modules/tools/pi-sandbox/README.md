@@ -47,20 +47,6 @@ extension behavior, including its initialization failure handling, is unchanged
 from upstream. If initialization fails, upstream reports an error but can run
 commands without the OS sandbox; check the runtime status before use.
 
-## Verification
-
-On Linux, install the dependencies and run the runtime test:
-
-```fish
-cd modules/tools/pi-sandbox
-npm ci --include=dev --ignore-scripts=false --no-audit --no-fund
-node --test runtime.test.mjs
-```
-
-The test creates temporary repositories. It checks repeated commits, an
-in-repository worktree commit, and write protection for `.env` and
-`.pi/sandbox.json`. It requires `git`, `bash`, `rg`, `bubblewrap`, and `socat`.
-
 ## Updates
 
 Copy `index.ts`, `package.json`, `package-lock.json`, and `patches/` from a reviewed

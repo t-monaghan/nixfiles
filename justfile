@@ -74,7 +74,7 @@ check:
   nix eval --raw '.#homeConfigurations.tmonaghan.activationPackage.drvPath' && echo ""
   nix eval --raw '.#nixosConfigurations.dolomite.config.system.build.toplevel.drvPath' && echo ""
   nix eval --raw '.#nixosConfigurations.craton.config.system.build.toplevel.drvPath' && echo ""
-  node --test modules/tools/*.test.mjs
+  node --test 'modules/tools/**/*.test.mjs'
 
 # Show the revision and date of the nixpkgs pin in flake.lock
 nixpkgs-pin:
