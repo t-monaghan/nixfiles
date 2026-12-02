@@ -55,6 +55,7 @@ in {
     imds-broker
     jetbrains-mono
     nerd-fonts.jetbrains-mono
+    _1password-cli
 
     # Linters
     golangci-lint
