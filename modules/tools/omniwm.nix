@@ -1,9 +1,13 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }: let
   huddleTitleRegex = "^(?!(Activity|Later|Threads|Unread Messages|Huddles|Drafts & sent) -)[^()]+ - Culture Amp - Slack$";
+  barHeight = 28;
+  spacing = 6;
+  windowGap = spacing * 1.0;
   hotkey = binding: id: {inherit binding id;};
   unassigned = map (hotkey "Unassigned");
   numberedHotkeys = count: makeHotkeys:
@@ -13,30 +17,46 @@ in
     xdg.configFile."omniwm/shell/shell.toml".text = ''
       [profiles.default]
       center = []
-      leading = ["apple-menu", "app-menu", "workspaces", "scratchpads"]
+      leading = ["apple-menu", "app-menu", "calendar", "workspaces", "scratchpads"]
       trailing = ["media", "clock"]
 
       [profiles.default.workspaceBar]
       fullWidth = false
+      height = ${toString barHeight}
+      reserveLayoutSpace = true
       systemStatsButton = false
+      yOffset = -${toString (barHeight + spacing)}
+
+      [[profiles.default.monitorBarOverrides]]
+      id = "D616BC4C-A3B6-4710-874F-0D8CA9954862"
+      monitorDisplayUUID = "37D8832A-2D66-02CA-B9F7-8F30A301B230"
+      monitorName = "Built-in Retina Display"
+      enabled = true
+      notchMode = "splitActiveLeft"
+      notchActiveZoneWidth = 90.0
+      hideEmptyWorkspaces = true
+      yOffset = 2.0
     '';
+
+    xdg.configFile."omniwm/shell/widgets/calendar".source = let
+      bundledCalendar = "${config.programs.omniwm.package}/Applications/OmniWM.app/Contents/Resources/OmniWM_OmniWM.bundle/Contents/Resources/ShellDefault/widgets/calendar";
+    in
+      pkgs.runCommand "omnishell-agenda-widget" {} ''
+        mkdir -p "$out"
+        cp "${bundledCalendar}/settings.toml" "$out/settings.toml"
+        substitute "${bundledCalendar}/init.luau" "$out/init.luau" \
+          --replace-fail '    return calendar.popout(ctx)' '    local model = calendar.model(ctx)
+            if model then
+                model.month = nil
+            end
+            return look.panel(ctx, { calendar.content(ctx, nil, model) })'
+      '';
 
     programs.omniwm = {
       enable = true;
 
       settings = {
-        monitorBarOverrides = [
-          {
-            id = "D616BC4C-A3B6-4710-874F-0D8CA9954862";
-            monitorDisplayUUID = "37D8832A-2D66-02CA-B9F7-8F30A301B230";
-            enabled = true;
-            notchMode = "splitActiveLeft";
-            notchActiveZoneWidth = 90.0;
-            hideEmptyWorkspaces = true;
-            monitorName = "Built-in Retina Display";
-            yOffset = 4;
-          }
-        ];
+        monitorBarOverrides = [];
         monitorDwindleOverrides = [];
         monitorGapOverrides = [];
         monitorNiriOverrides = [];
@@ -84,12 +104,12 @@ in
 
         gaps = {
           fullscreenUsesOuterGaps = false;
-          size = 16.0;
+          size = windowGap;
           outer = {
-            bottom = 0.0;
-            left = 0.0;
-            right = 0.0;
-            top = 0.0;
+            bottom = windowGap;
+            left = windowGap;
+            right = windowGap;
+            top = windowGap;
           };
         };
 
@@ -153,6 +173,7 @@ in
             0.6666666666666666
           ];
           defaultContainerPrimarySpan = 0.5;
+          edgeGaps = false;
           infiniteLoop = false;
           singleWindowFit = "fill";
           visibleContainerCount = 2;
