@@ -16,7 +16,7 @@ switch host="":
   set -euo pipefail
   if [ -t 2 ]; then
     report_status() {
-      printf '\033]7501;state=%s:app=just\033\\' "$1" >&2 || :
+      printf '\033]7501;state=%s:app=switch\033\\' "$1" >&2 || :
     }
     trap 'case $? in
       0) report_status done ;;
