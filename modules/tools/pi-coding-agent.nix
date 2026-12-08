@@ -37,6 +37,14 @@
     url = "https://raw.githubusercontent.com/rtk-ai/rtk/v1.2.0/hooks/pi/rtk.ts";
     hash = "sha256-0VVeCvWHKjDtBAWUIzUL2zgwLyAKlkLFqbzFGclaIlc=";
   };
+  noSleepExtension = pkgs.fetchurl {
+    name = "no-sleep.ts";
+    url = "https://raw.githubusercontent.com/jay-aye-see-kay/.pi/f1e3c354ad078e27ca8af90a8dee97b612571950/agent/extensions/no-sleep.ts";
+    hash = "sha256-PEhVkCGeX5L2IejDKPYWqWTizLzgebLQv+TUGeYq7tc=";
+  };
+  sharedExtensions =
+    lib.optional isDarwin "${noSleepExtension}"
+    ++ lib.optional config.nixfiles.pi.rtk.enable "${rtkExtension}";
   sharedPiSettings =
     {
       defaultThinkingLevel = "medium";
@@ -50,8 +58,8 @@
       doubleEscapeAction = "fork";
       markdown.codeBlockIndent = "";
     }
-    // lib.optionalAttrs config.nixfiles.pi.rtk.enable {
-      extensions = ["${rtkExtension}"];
+    // lib.optionalAttrs (sharedExtensions != []) {
+      extensions = sharedExtensions;
     };
 in {
   options.nixfiles.pi = {
