@@ -109,7 +109,8 @@ local function load(path)
 end
 local history = load(${JSON.stringify(join(source, "history.lua"))})
 env.require = function(name)
-  if name == "configured-sessions" then return true end
+  if name == "worktree" then return true end
+  if name == "session-settings" then return { shortcuts_popup = "/bin/rex-shortcuts-popup" } end
   assert(name == "history"); return history
 end
 local path = ${JSON.stringify(join(dir, "history.json"))}
@@ -142,9 +143,10 @@ assert(bindings["cmd+shift+f"].action == "pi_kimi_popup")
 assert(bindings["alt+shift+[Slash]"].action == "show_shortcuts")
 assert(bindings["cmd+shift+[Slash]"] == nil)
 assert(bindings["cmd+shift+a"].action == "last_session")
-assert(bindings["ctrl+tab"].action == "last_pane")
+assert(bindings["ctrl+tab"].action == "client.navigate.back")
+assert(bindings["ctrl+shift+tab"].action == "client.navigate.forward")
 assert(bindings["cmd+o"].action == "open_session")
-assert(bindings["alt+shift+o"].action == "configured_sessions")
+assert(bindings["alt+shift+o"] == nil)
 assert(bindings["alt+shift+p"].action == "worktree_picker")
 assert(bindings["cmd+shift+o"] == nil and bindings["cmd+shift+w"] == nil)
 assert(bindings["cmd+shift+ctrl+j"].action == "pane.resize")
@@ -183,11 +185,11 @@ fail_list.value = true
 assert(not pcall(actions.split_down_small, { session_id = "a", block_id = "block:focused" }))
 fail_list.value = false
 assert(bindings["cmd+shift+ctrl+n"].action == "session.new")
-assert(bindings["alt+shift+c"].action == "reload_sessions")
+assert(bindings["alt+shift+c"] == nil)
 assert(bindings["cmd+shift+r"].action == "client.config.reload")
 for key in pairs(bindings) do
-  assert((key == "alt+u" or key == "alt+i" or key == "alt+o" or key == "cmd+k" or key == "cmd+o" or key == "cmd+r" or key == "cmd+w" or key == "alt+shift+c" or key == "alt+shift+o" or key == "alt+shift+p"
-    or key == "alt+shift+[Slash]" or key == "alt+shift+ctrl+w" or key == "ctrl+tab" or key == "cmd+[Period]"
+  assert((key == "alt+u" or key == "alt+i" or key == "alt+o" or key == "cmd+k" or key == "cmd+o" or key == "cmd+r" or key == "cmd+w" or key == "alt+shift+p"
+    or key == "alt+shift+[Slash]" or key == "alt+shift+ctrl+w" or key == "ctrl+tab" or key == "ctrl+shift+tab" or key == "cmd+[Period]"
     or key:find("cmd+shift+", 1, true) == 1) and not key:find(">", 1, true))
 end
 local home = os.getenv("HOME") or ""
@@ -227,20 +229,7 @@ open_session_mock.exec = { ok = true, stdout = table.concat(many, "\\n") .. "\\n
 open_session_mock.pick = nil
 actions.open_session()
 assert(#open_session_mock.last_pick.items == 2000)
-local pane_ctx = { client_id = "app", session_id = "a", block_id = "block:focused" }
-actions.last_pane({})
-assert(#pane_focus.calls == 0)
-actions.last_pane(pane_ctx)
-assert(table.concat(pane_focus.calls, ",") == "session.focus_block,focus_history.reverse")
-assert(queued.action == "session.select" and queued.args.session_id == "b" and queued.args.window_id == "tab:b")
-queued.action = nil
-pane_focus.result = { reversed = false }
-actions.last_pane(pane_ctx)
-assert(queued.action == nil)
-pane_focus.result, pane_focus.err = nil, "code=method_not_found"
-local pane_ok, pane_err = pcall(actions.last_pane, pane_ctx)
-assert(not pane_ok and pane_err:find("revision 19", 1, true))
-assert(queued.action == nil)
+assert(actions.last_pane == nil)
 
 local ok = pcall(actions.last_session, { client_id = "app", session_id = "a" })
 assert(not ok, "A missing previous session must not switch to an arbitrary session")
@@ -272,7 +261,7 @@ return { bindings = bindings }
     const result = spawnSync(rex, ["--autostart=false", "do", script, "--json"], { encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
     const { bindings } = JSON.parse(result.stdout);
-    assert.equal(Object.keys(bindings).length, 43);
+    assert.equal(Object.keys(bindings).length, 42);
 
     const normalise = key => key.toLowerCase().split("+")
       .map(part => ({ command: "cmd", option: "alt", control: "ctrl" })[part] ?? part)

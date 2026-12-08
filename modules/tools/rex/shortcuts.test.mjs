@@ -66,7 +66,7 @@ local mock = {
   session = { new_layer = function(options) layer.options = options; return { layer_id = "popup" } end },
 }
 local env = setmetatable({ rex = mock, require = function(name)
-  if name == "session-settings" then return { shortcuts_popup = "/bin/rex-shortcuts-popup", sessions = {} } end
+  if name == "session-settings" then return { shortcuts_popup = "/bin/rex-shortcuts-popup" } end
   return {}
 end }, { __index = _G })
 local function load(name)
@@ -74,13 +74,11 @@ local function load(name)
   local code = file:read("*a"); file:close()
   setfenv(assert(loadstring(code)), env)()
 end
-load("configured-sessions.lua")
 load("init.lua")
 assert(bindings["cmd+r"] == "client.tab.rename")
 assert(bindings["cmd+w"] == "client.window.close")
 assert(bindings["cmd+shift+f"] == "pi_kimi_popup")
 assert(bindings["cmd+shift+r"] == "client.config.reload")
-assert(bindings["alt+shift+c"] == "reload_sessions")
 assert(bindings["alt+shift+[Slash]"] == "show_shortcuts")
 assert(bindings["cmd+shift+[Slash]"] == nil)
 assert(not pcall(actions.show_shortcuts, {}))

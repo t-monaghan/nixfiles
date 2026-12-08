@@ -1,5 +1,6 @@
 local history = require("history")
-require("configured-sessions")
+local settings = require("session-settings")
+require("worktree")
 
 rex.action{
   name = "last_session",
@@ -18,32 +19,6 @@ rex.action{
     local previous = history.previous(history.read(history.path()), ctx.client_id, ctx.session_id, live)
     if not previous then error("No recent session recorded; visit another session first", 0) end
     rex.client.queue("session.select", { session_id = previous })
-  end,
-}
-
-rex.action{
-  name = "last_pane",
-  title = "Toggle Recent Pane",
-  category = "Pane",
-  run = function(ctx)
-    if not ctx.client_id or not ctx.session_id or not ctx.block_id then return end
-    local server = ctx.server and rex.server(ctx.server) or rex
-    -- Record the pane the client is showing before reversing server focus history.
-    local focused, focus_err = server.call("session.focus_block", {
-      session_id = ctx.session_id,
-      block_id = ctx.block_id,
-    })
-    if not focused then error(focus_err, 0) end
-    local result, err = server.call("focus_history.reverse")
-    if not result then
-      if err and err:find("method_not_found", 1, true) then
-        error("Recent pane switching requires Rex Server API revision 19 or later", 0)
-      end
-      error(err, 0)
-    end
-    if result.reversed then
-      rex.client.queue("session.select", { session_id = result.session_id, window_id = result.window_id })
-    end
   end,
 }
 
@@ -84,6 +59,64 @@ rex.action{
       ratio = ratio,
     })
     if not resized then error(resize_err, 0) end
+  end,
+}
+
+local function popup_layer(ctx, command)
+  if not ctx.client_id or not ctx.session_id then
+    error("A Rex client and current session are required", 0)
+  end
+  local result, err = rex.session.new_layer{
+    bounds = { 0.1, 0.1, 0.8, 0.8 },
+    focus = true,
+    layout = { block = {
+      flavor = "com.superlogical.terminal.shell",
+      options = { shell = "none", command = command },
+    } },
+  }
+  if not result then error(err, 0) end
+  return result
+end
+
+rex.action{
+  name = "pi_kimi_popup",
+  title = "Open Floating Pi (Kimi K3)",
+  category = "Pane",
+  run = function(ctx)
+    return popup_layer(ctx, { "pi", "--model", "github-copilot/kimi-k3" })
+  end,
+}
+
+rex.action{
+  name = "show_shortcuts",
+  title = "Show Configured Shortcuts",
+  category = "Keys",
+  run = function(ctx)
+    return popup_layer(ctx, { settings.shortcuts_popup })
+  end,
+}
+
+rex.action{
+  name = "close_pr_session",
+  title = "Close PR / Worktree Session",
+  category = "Session",
+  run = function(ctx)
+    if not ctx.client_id or not ctx.session_id then
+      error("A Rex client and current session are required", 0)
+    end
+    local result, err = rex.call("session.list")
+    if not result then error(err, 0) end
+    for _, session in ipairs(result.sessions or {}) do
+      if session.session_id == ctx.session_id then
+        if not session.label:match("^.+ #%d+$") and not session.label:match("^.+: .+$") then
+          error("Not a PR / worktree session: " .. session.label, 0)
+        end
+        local destroyed, destroy_err = rex.call("session.destroy", { session_id = ctx.session_id })
+        if not destroyed then error(destroy_err, 0) end
+        return destroyed
+      end
+    end
+    error("Current session was not found", 0)
   end,
 }
 
@@ -154,7 +187,8 @@ rex.bind("alt+o", "pane.split", { direction = "right" })
 bind("z", "pane.zoom")
 bind("x", "pane.close")
 
-rex.bind("ctrl+tab", "last_pane")
+rex.bind("ctrl+tab", "client.navigate.back")
+rex.bind("ctrl+shift+tab", "client.navigate.forward")
 rex.bind("cmd+k", "pane.go_to")
 rex.bind("cmd+[Period]", "pane.view_activity")
 rex.bind("cmd+w", "client.window.close")
@@ -170,7 +204,6 @@ end
 
 bind("s", "session.switch")
 rex.bind("cmd+o", "open_session")
-rex.bind("alt+shift+o", "configured_sessions")
 rex.bind("alt+shift+p", "worktree_picker")
 bind("a", "last_session")
 bind("[BracketRight]", "session.next")
@@ -178,5 +211,4 @@ bind("[BracketLeft]", "session.previous")
 bind("ctrl+n", "session.new")
 rex.bind("cmd+r", "client.tab.rename")
 rex.bind("alt+shift+ctrl+w", "close_pr_session")
-rex.bind("alt+shift+c", "reload_sessions")
 bind("r", "client.config.reload")
