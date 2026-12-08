@@ -72,11 +72,11 @@ in {
         if ctx.role.work
         then {
           defaultProvider = "github-copilot";
-          defaultModel = "gemini-4-argon";
+          defaultModel = "gemini-4-neon";
           enabledModels = [
+            "github-copilot/gemini-4-neon"
             "github-copilot/gpt-6.2-sol"
             "anthropic/claude-fable-5-2"
-            "github-copilot/gpt-6.2-astra"
             "github-copilot/kimi-k3"
           ];
         }
