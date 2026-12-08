@@ -22,8 +22,32 @@ local live = { { session_id = "a" }, { session_id = "b" }, { session_id = "c" } 
 local fail_list = { value = false }
 local terminal_size = { rows = 80, fail = false }
 local pane_focus = { calls = {}, result = { reversed = true, session_id = "b", window_id = "tab:b" } }
+local open_session_mock = {
+  exec = { ok = true, stdout = (os.getenv("HOME") or "") .. "/dev/nixfiles\\n/opt/other\\n" },
+  pick = nil,
+  input = nil,
+  logs = {},
+  created = {},
+}
 local mock = {
   json = json,
+  log = function(level, msg)
+    table.insert(open_session_mock.logs, { level = level, msg = msg })
+  end,
+  exec = function(cmd, opts)
+    open_session_mock.last_exec = { cmd = cmd, opts = opts }
+    return open_session_mock.exec, open_session_mock.exec_err
+  end,
+  ui = {
+    pick = function(opts)
+      open_session_mock.last_pick = opts
+      return open_session_mock.pick
+    end,
+    input = function(opts)
+      open_session_mock.last_input = opts
+      return open_session_mock.input
+    end,
+  },
   bind = function(key, action, args)
     assert(not bindings[key], "Duplicate binding: " .. key)
     bindings[key] = { action = action, args = args }
@@ -58,6 +82,10 @@ local mock = {
     if method == "session.resize_pane" then
       queued.resize = args
       return {}
+    end
+    if method == "session.create" then
+      table.insert(open_session_mock.created, args)
+      return { session_id = "created:" .. #open_session_mock.created }
     end
     if method == "session.list" then
       if fail_list.value then return nil, "list failed" end
@@ -115,6 +143,7 @@ assert(bindings["alt+shift+[Slash]"].action == "show_shortcuts")
 assert(bindings["cmd+shift+[Slash]"] == nil)
 assert(bindings["cmd+shift+a"].action == "last_session")
 assert(bindings["ctrl+tab"].action == "last_pane")
+assert(bindings["cmd+o"].action == "open_session")
 assert(bindings["alt+shift+o"].action == "configured_sessions")
 assert(bindings["alt+shift+p"].action == "worktree_picker")
 assert(bindings["cmd+shift+o"] == nil and bindings["cmd+shift+w"] == nil)
@@ -157,10 +186,47 @@ assert(bindings["cmd+shift+ctrl+n"].action == "session.new")
 assert(bindings["alt+shift+c"].action == "reload_sessions")
 assert(bindings["cmd+shift+r"].action == "client.config.reload")
 for key in pairs(bindings) do
-  assert((key == "alt+u" or key == "alt+i" or key == "alt+o" or key == "cmd+k" or key == "cmd+r" or key == "cmd+w" or key == "alt+shift+c" or key == "alt+shift+o" or key == "alt+shift+p"
+  assert((key == "alt+u" or key == "alt+i" or key == "alt+o" or key == "cmd+k" or key == "cmd+o" or key == "cmd+r" or key == "cmd+w" or key == "alt+shift+c" or key == "alt+shift+o" or key == "alt+shift+p"
     or key == "alt+shift+[Slash]" or key == "alt+shift+ctrl+w" or key == "ctrl+tab" or key == "cmd+[Period]"
     or key:find("cmd+shift+", 1, true) == 1) and not key:find(">", 1, true))
 end
+local home = os.getenv("HOME") or ""
+-- open_session: zoxide failure logs warning and does not prompt
+open_session_mock.exec = { ok = false, stderr = "zoxide missing" }
+actions.open_session()
+assert(#open_session_mock.logs == 1 and open_session_mock.logs[1].level == "warn")
+assert(open_session_mock.last_pick == nil and #open_session_mock.created == 0)
+-- open_session: cancelled pick stops before input/create
+open_session_mock.exec = { ok = true, stdout = home .. "/dev/nixfiles\\n/opt/other\\n" }
+open_session_mock.pick = nil
+actions.open_session()
+assert(#open_session_mock.last_pick.items == 2)
+assert(open_session_mock.last_pick.items[1].id == home .. "/dev/nixfiles")
+assert(open_session_mock.last_pick.items[1].title == "nixfiles")
+assert(open_session_mock.last_pick.items[1].subtitle == "~/dev/nixfiles")
+assert(open_session_mock.last_pick.items[2].subtitle == "/opt/other")
+assert(open_session_mock.last_input == nil and #open_session_mock.created == 0)
+-- open_session: cancelled input stops before create
+open_session_mock.pick = home .. "/dev/nixfiles"
+open_session_mock.input = nil
+actions.open_session()
+assert(open_session_mock.last_input.value == "nixfiles")
+assert(#open_session_mock.created == 0)
+-- open_session: confirmed input creates and selects session
+open_session_mock.input = "my-nixfiles"
+actions.open_session()
+assert(#open_session_mock.created == 1)
+assert(open_session_mock.created[1].label == "my-nixfiles")
+assert(open_session_mock.created[1].initial_windows[1].layout.block.options.cwd == home .. "/dev/nixfiles")
+assert(queued.action == "session.select" and queued.args.session_id == "created:1")
+queued.action = nil
+-- open_session: caps zoxide list at 2000 items
+local many = {}
+for i = 1, 2005 do many[i] = "/dir/" .. i end
+open_session_mock.exec = { ok = true, stdout = table.concat(many, "\\n") .. "\\n" }
+open_session_mock.pick = nil
+actions.open_session()
+assert(#open_session_mock.last_pick.items == 2000)
 local pane_ctx = { client_id = "app", session_id = "a", block_id = "block:focused" }
 actions.last_pane({})
 assert(#pane_focus.calls == 0)
@@ -206,7 +272,7 @@ return { bindings = bindings }
     const result = spawnSync(rex, ["--autostart=false", "do", script, "--json"], { encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
     const { bindings } = JSON.parse(result.stdout);
-    assert.equal(Object.keys(bindings).length, 42);
+    assert.equal(Object.keys(bindings).length, 43);
 
     const normalise = key => key.toLowerCase().split("+")
       .map(part => ({ command: "cmd", option: "alt", control: "ctrl" })[part] ?? part)

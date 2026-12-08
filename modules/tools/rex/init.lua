@@ -87,6 +87,58 @@ rex.action{
   end,
 }
 
+local HOME = os.getenv("HOME") or ""
+
+local function open_session()
+  -- The server's PATH may not include the nix profile.
+  local r, err = rex.exec({ "zoxide", "query", "--list" }, {
+    env = { PATH = HOME .. "/.nix-profile/bin:" .. (os.getenv("PATH") or "/usr/bin:/bin") },
+  })
+  if not (r and r.ok) then
+    rex.log("warn", "open_session: zoxide failed: " .. tostring(r and r.stderr or err))
+    return
+  end
+
+  local items = {}
+  for dir in r.stdout:gmatch("[^\n]+") do
+    -- rex.ui.pick takes at most 2,000 items; zoxide lists the best first.
+    if #items == 2000 then
+      break
+    end
+    local pretty = dir
+    if dir:sub(1, #HOME + 1) == HOME .. "/" then
+      pretty = "~" .. dir:sub(#HOME + 1)
+    end
+    items[#items + 1] = { id = dir, title = dir:match("[^/]+$") or dir, subtitle = pretty, icon = "folder" }
+  end
+
+  local dir = rex.ui.pick({ title = "Open session", placeholder = "Filter directories", items = items })
+  if dir == nil then
+    return
+  end
+  local label = rex.ui.input({ title = "Session name", value = dir:match("[^/]+$") or dir, confirm = "Open session" })
+  if label == nil then
+    return
+  end
+
+  local session = assert(rex.call("session.create", {
+    label = label,
+    initial_windows = {
+      { layout = { block = { flavor = "com.superlogical.terminal.shell", options = { cwd = dir } } } },
+    },
+  }))
+  rex.client.queue("session.select", { session_id = session.session_id })
+end
+
+rex.action{
+  name = "open_session",
+  title = "Open Directory as Session…",
+  description = "Pick a directory zoxide knows, then start a named session there.",
+  category = "Session",
+  keywords = "new session project directory zoxide",
+  run = open_session,
+}
+
 local function bind(key, action, args)
   rex.bind("cmd+shift+" .. key, action, args)
 end
@@ -117,6 +169,7 @@ for index = 1, 9 do
 end
 
 bind("s", "session.switch")
+rex.bind("cmd+o", "open_session")
 rex.bind("alt+shift+o", "configured_sessions")
 rex.bind("alt+shift+p", "worktree_picker")
 bind("a", "last_session")
