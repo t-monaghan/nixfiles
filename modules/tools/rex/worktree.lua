@@ -200,11 +200,24 @@ local function open_worktree_tab(ctx)
   })
   if not result then error(err, 0) end
   if result.window_id then
-    -- session.new_window updates the server's active_window_id; queue session.select so the app switches tabs.
-    rex.client.queue("session.select", {
-      session_id = ctx.session_id,
-      window_id = result.window_id,
-    })
+    -- Work around Rex macOS races: queued session.select after rex.ui.pick + session.new_window
+    -- arrives before the app learns of the new window or before the picker finishes restoring focus.
+    -- Spawn a detached helper that waits briefly and calls `rex -C <client> do session.select`.
+    if ctx.client_id then
+      rex.exec.start({
+        "sh", "-c",
+        'sleep 0.15 && exec rex -C "$1" do session.select "session_id=$2" "window_id=$3"',
+        "_",
+        ctx.client_id,
+        ctx.session_id,
+        result.window_id,
+      }, { env = exec_env(), detach = true })
+    else
+      rex.client.queue("session.select", {
+        session_id = ctx.session_id,
+        window_id = result.window_id,
+      })
+    end
   end
   return result
 end

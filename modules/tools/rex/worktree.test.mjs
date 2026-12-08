@@ -15,7 +15,7 @@ test("worktree_picker opens existing worktrees, PRs, and creates missing branche
     const script = join(dir, "test.lua");
     writeFileSync(script, `
 local json = rex.json
-local actions, windows, queued, picks, execs, logs = {}, {}, {}, {}, {}, {}
+local actions, windows, queued, started, picks, execs, logs = {}, {}, {}, {}, {}, {}, {}
 local state = {
   process = { foreground = { name = "fish", cwd = "/home/user/dev/repo/src" } },
   git_root = { ok = true, stdout = "/home/user/dev/repo\\n" },
@@ -61,18 +61,25 @@ local mock = {
       return table.remove(state.pick_queue, 1)
     end,
   },
-  exec = function(argv, opts)
-    execs[#execs + 1] = { argv = argv, cwd = opts and opts.cwd }
-    if argv[1] == "git" and argv[4] == "rev-parse" then return state.git_root end
-    if argv[1] == "git" and argv[2] == "rev-parse" then
-      return { ok = state.ref_exists, stdout = "", stderr = "" }
-    end
-    if argv[1] == "zoxide" then return state.zoxide end
-    if argv[1] == "wt" and argv[2] == "list" then return state.wt_list end
-    if argv[1] == "gh" then return state.gh_prs end
-    if argv[1] == "fish" then return state.wt_switch end
-    error("Unexpected exec: " .. argv[1])
-  end,
+  exec = setmetatable({
+    start = function(argv, opts)
+      started[#started + 1] = { argv = argv, opts = opts }
+      return { pid = #started }
+    end,
+  }, {
+    __call = function(_, argv, opts)
+      execs[#execs + 1] = { argv = argv, cwd = opts and opts.cwd }
+      if argv[1] == "git" and argv[4] == "rev-parse" then return state.git_root end
+      if argv[1] == "git" and argv[2] == "rev-parse" then
+        return { ok = state.ref_exists, stdout = "", stderr = "" }
+      end
+      if argv[1] == "zoxide" then return state.zoxide end
+      if argv[1] == "wt" and argv[2] == "list" then return state.wt_list end
+      if argv[1] == "gh" then return state.gh_prs end
+      if argv[1] == "fish" then return state.wt_switch end
+      error("Unexpected exec: " .. argv[1])
+    end,
+  }),
   client = {
     queue = function(action, args)
       queued[#queued + 1] = { action = action, args = args }
@@ -108,8 +115,8 @@ assert(#windows == 1)
 assert(windows[1].session_id == "sess:1")
 assert(windows[1].window_label == "#12 feature")
 assert(windows[1].layout.block.options.cwd == "/home/user/dev/repo/.worktrees/feature")
-assert(#queued == 1 and queued[1].action == "session.select")
-assert(queued[1].args.session_id == "sess:1" and queued[1].args.window_id == "win:1")
+assert(#started == 1 and started[1].opts.detach == true)
+assert(started[1].argv[5] == "app" and started[1].argv[6] == "sess:1" and started[1].argv[7] == "win:1")
 
 -- 2. Open PR calls fish wt switch pr:13 and opens tab
 state.pick_queue = { "pr:13" }
