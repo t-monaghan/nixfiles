@@ -40,12 +40,50 @@ in
 
     xdg.configFile."omniwm/shell/widgets/calendar".source = let
       bundledCalendar = "${config.programs.omniwm.package}/Applications/OmniWM.app/Contents/Resources/OmniWM_OmniWM.bundle/Contents/Resources/ShellDefault/widgets/calendar";
+      calendarName = lib.optionalString config.nixfiles.context.role.work "tom.monaghan1@cultureamp.com";
+      filterHelper =
+        if calendarName != ""
+        then ''
+          local ALLOWED_CALENDAR = ${builtins.toJSON calendarName}
+
+          local function filterCtx(ctx)
+              local cal = ctx.data.calendar
+              if not cal or not cal.events then
+                  return ctx
+              end
+              local events = {}
+              for _, event in cal.events do
+                  if event.calendar == ALLOWED_CALENDAR then
+                      events[#events + 1] = event
+                  end
+              end
+              return {
+                  data = {
+                      calendar = {
+                          access = cal.access,
+                          events = events,
+                          month = cal.month,
+                      },
+                      seconds = ctx.data.seconds,
+                      settings = ctx.data.settings,
+                  },
+              }
+          end
+        ''
+        else ''
+          local function filterCtx(ctx)
+              return ctx
+          end
+        '';
     in
       pkgs.runCommand "omnishell-agenda-widget" {} ''
         mkdir -p "$out"
         cp "${bundledCalendar}/settings.toml" "$out/settings.toml"
         substitute "${bundledCalendar}/init.luau" "$out/init.luau" \
-          --replace-fail '    return calendar.popout(ctx)' '    local model = calendar.model(ctx)
+          --replace-fail 'function render(ctx)' '${filterHelper}
+function render(ctx)' \
+          --replace-fail '    local state = calendar.state(ctx)' '    local state = calendar.state(filterCtx(ctx))' \
+          --replace-fail '    return calendar.popout(ctx)' '    local model = calendar.model(filterCtx(ctx))
             if model then
                 model.month = nil
             end
