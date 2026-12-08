@@ -12,6 +12,9 @@ in {
         context7 = {
           url = "https://mcp.context7.com/mcp";
         };
+        superlogical = {
+          url = "https://www.superlogical.com/rex/community-mcp";
+        };
       };
     })
     (lib.mkIf ctx.role.work {
