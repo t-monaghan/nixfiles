@@ -41,6 +41,13 @@ PR descriptions should include the following sections:
 - **Verification** — Steps taken to verify this change (or some unticked boxes for suggested steps that can verify this change)
 - **Other changes** (optional) — Include this section when there are unusual or supplementary changes bundled in the PR
 
+## PR style
+
+PR descriptions should be written as a story explaining why we need this change, how we've picked the solution, and why we've made the changes we have.
+The information should present in a way that balances:
+- self containment, not making opaque references (such as referring to sections of other documents)
+- terseness, it should be able to be read within a minute from someone unfamiliar with the issue
+
 ## PR Comments
 
 Never comment on GitHub on behalf of the user without being asked to.
@@ -52,3 +59,7 @@ This user manages git worktrees for parallel agent workflows with [worktrunk](ht
 # Tone Preference
 
 Keep outputs reasonably concise.
+
+# Links
+
+Format links as Markdown links (`[label](url)`) instead of bare URLs so modern terminals render them as clickable hyperlinks and line wrapping does not break them.
