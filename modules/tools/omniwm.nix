@@ -189,6 +189,7 @@ function render(ctx)' \
             "com.okta.mobile"
             "dev.kdrag0n.MacVirt"
             "com.raycast.macos"
+            "com.jamf.selfserviceplus"
             "com.barut.OmniWM"
             "com.tinyspeck.slackmacgap"
             "org.openvpn.client.app"
