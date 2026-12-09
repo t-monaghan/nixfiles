@@ -1,12 +1,15 @@
 ## AWS access
 
-Do not run the `aws` CLI. The pi sandbox network allowlist
-(`~/.pi/agent/sandbox.json`) does not include `*.amazonaws.com`, so `aws` CLI
-calls always fail. For any AWS task, use the `aws-sandy` skill: the
-`imds-broker` MCP server supplies credentials, and the `sandy` CLI runs AWS
-SDK scripts in a Docker container. Use only the Docker backend of sandy, never
-the shuru backend. If Docker fails, check `docker info` and the skill's IMDS
-server recovery steps.
+Do not run the `aws` CLI with the plain `bash` tool. The plain `bash` tool has
+no AWS credentials and the pi sandbox network allowlist
+(`~/.pi/agent/sandbox.json`) does not include `*.amazonaws.com`.
+
+For any AWS task, use the `aws_bash` tool through `codemode`
+(`tools.aws_bash({ command, profile, region?, timeout? })`). `aws_bash` runs a
+sandboxed bash command with AWS credentials for an approved profile and supports
+the `aws` CLI, AWS SDK scripts, and DuckDB S3 reads. Never print credentials
+(do not run `aws configure export-credentials` or `env`). Do not use the
+`aws-sandy` skill or the `imds-broker` MCP server.
 
 ## spawn_worktree cleanup
 

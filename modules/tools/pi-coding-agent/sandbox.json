@@ -97,6 +97,7 @@
       ".env",
       ".env.*",
       "./.pi/sandbox.json",
+      "~/.pi/agent/aws.json",
       "~/.pi/agent/sandbox.json"
     ]
   }

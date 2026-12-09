@@ -37,20 +37,18 @@
     url = "https://raw.githubusercontent.com/rtk-ai/rtk/v1.2.0/hooks/pi/rtk.ts";
     hash = "sha256-0VVeCvWHKjDtBAWUIzUL2zgwLyAKlkLFqbzFGclaIlc=";
   };
-  jayPiRev = "f1e3c354ad078e27ca8af90a8dee97b612571950";
-  noSleepExtension = pkgs.fetchurl {
-    name = "no-sleep.ts";
-    url = "https://raw.githubusercontent.com/jay-aye-see-kay/.pi/${jayPiRev}/agent/extensions/no-sleep.ts";
-    hash = "sha256-PEhVkCGeX5L2IejDKPYWqWTizLzgebLQv+TUGeYq7tc=";
-  };
-  sessionTitleExtension = pkgs.fetchurl {
-    name = "session-title.ts";
-    url = "https://raw.githubusercontent.com/jay-aye-see-kay/.pi/${jayPiRev}/agent/extensions/session-title.ts";
-    hash = "sha256-Sgb0UqhO8YWUwcCHJLsAqhCZ0Yks98dRkScz8+gZF7o=";
+  jayPi = pkgs.fetchFromGitHub {
+    owner = "jay-aye-see-kay";
+    repo = ".pi";
+    rev = "f1e3c354ad078e27ca8af90a8dee97b612571950";
+    hash = "sha256-nUIz1KK4f9YpChz+QBmGoxZjutGy0gLe42KFfubyS2g=";
   };
   sharedExtensions =
-    ["${sessionTitleExtension}"]
-    ++ lib.optional isDarwin "${noSleepExtension}"
+    [
+      "${jayPi}/agent/extensions/aws.ts"
+      "${jayPi}/agent/extensions/session-title.ts"
+    ]
+    ++ lib.optional isDarwin "${jayPi}/agent/extensions/no-sleep.ts"
     ++ lib.optional config.nixfiles.pi.rtk.enable "${rtkExtension}";
   sharedPiSettings =
     {
