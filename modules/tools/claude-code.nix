@@ -15,20 +15,14 @@ lib.mkIf config.nixfiles.context.role.desktop {
       running-scripts-and-commands = ./claude-code-skills/just.md;
     };
 
-    context =
-      if pkgs.stdenv.hostPlatform.isDarwin
-      then ''
-        ${builtins.readFile ./agent-context/shared.md}
-
-        ${builtins.readFile ./agent-context/claude-code.md}
-
-        ${builtins.readFile ./agent-context/macos.md}
-      ''
-      else ''
-        ${builtins.readFile ./agent-context/shared.md}
-
-        ${builtins.readFile ./agent-context/claude-code.md}
-      '';
+    context = lib.concatStringsSep "\n\n" (
+      [
+        (builtins.readFile ./agent-context/shared.md)
+        (builtins.readFile ./agent-context/claude-code.md)
+      ]
+      ++ lib.optional pkgs.stdenv.hostPlatform.isDarwin (builtins.readFile ./agent-context/macos.md)
+      ++ lib.optional (!config.nixfiles.context.role.work) (builtins.readFile ./agent-context/personal.md)
+    );
 
     mcpServers.atlassian = {
       url = "https://mcp.atlassian.com/v1/mcp";

@@ -169,20 +169,14 @@ in {
         file."dev/agents/.pi/sandbox.json".text = builtins.toJSON {
           filesystem.allowWrite = [agentRoot];
         };
-        file.".pi/agent/AGENTS.md".text =
-          if isDarwin
-          then ''
-            ${builtins.readFile ./agent-context/shared.md}
-
-            ${builtins.readFile ./agent-context/pi.md}
-
-            ${builtins.readFile ./agent-context/macos.md}
-          ''
-          else ''
-            ${builtins.readFile ./agent-context/shared.md}
-
-            ${builtins.readFile ./agent-context/pi.md}
-          '';
+        file.".pi/agent/AGENTS.md".text = lib.concatStringsSep "\n\n" (
+          [
+            (builtins.readFile ./agent-context/shared.md)
+            (builtins.readFile ./agent-context/pi.md)
+          ]
+          ++ lib.optional isDarwin (builtins.readFile ./agent-context/macos.md)
+          ++ lib.optional (!ctx.role.work) (builtins.readFile ./agent-context/personal.md)
+        );
         activation.piDispatchDirectories = lib.hm.dag.entryAfter ["writeBoundary"] ''
           mkdir -p ${lib.escapeShellArg agentRoot}/worktrees ${lib.escapeShellArg agentRoot}/sessions
         '';
