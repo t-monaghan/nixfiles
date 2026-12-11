@@ -141,7 +141,7 @@ function render(ctx)' \
         };
 
         gaps = {
-          fullscreenUsesOuterGaps = false;
+          fullscreenUsesOuterGaps = true;
           size = windowGap;
           outer = {
             bottom = windowGap;
