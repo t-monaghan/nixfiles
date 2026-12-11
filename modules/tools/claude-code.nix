@@ -5,18 +5,6 @@
   ...
 }:
 lib.mkIf config.nixfiles.context.role.desktop {
-  home.activation.claudeCodeWorkSkills = lib.mkIf config.nixfiles.context.role.work (
-    lib.hm.dag.entryAfter ["writeBoundary" "linkGeneration"] ''
-      run ${pkgs.writeShellApplication {
-        name = "install-claude-code-work-skills";
-        runtimeInputs = [pkgs.git pkgs.coreutils];
-        text = builtins.readFile ./claude-code-work-skills.sh;
-      }}/bin/install-claude-code-work-skills \
-        ${lib.escapeShellArg "${config.home.homeDirectory}/.local/share/claude-code/skills-repos"} \
-        ${lib.escapeShellArg "${config.home.homeDirectory}/.claude/skills"}
-    ''
-  );
-
   programs.claude-code = {
     enable = true;
     enableMcpIntegration = config.nixfiles.context.role.work;
@@ -98,10 +86,22 @@ lib.mkIf config.nixfiles.context.role.desktop {
           "Edit(/Users/brew/Library/Caches/)"
         ];
       };
-      enabledPlugins = {
-        "gopls-lsp@claude-plugins-official" = true;
-        "typescript-lsp@claude-plugins-official" = true;
+      extraKnownMarketplaces = lib.mkIf config.nixfiles.context.role.work {
+        sre-ai-toolkit = {
+          source = {
+            source = "github";
+            repo = "cultureamp/sre-ai-toolkit";
+          };
+        };
       };
+      enabledPlugins =
+        {
+          "gopls-lsp@claude-plugins-official" = true;
+          "typescript-lsp@claude-plugins-official" = true;
+        }
+        // lib.optionalAttrs config.nixfiles.context.role.work {
+          "sre-ai-toolkit@sre-ai-toolkit" = true;
+        };
       hooks.SessionStart = [
         {
           hooks = [
