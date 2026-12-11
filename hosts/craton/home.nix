@@ -4,6 +4,7 @@
     ../../modules/context.nix
     ../../modules/theme
     ../../modules/tools/neovim
+    ../../modules/tools/clipboard.nix
     ../../modules/tools/git.nix
     ../../modules/tools/starship.nix
   ];

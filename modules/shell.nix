@@ -9,6 +9,7 @@ in {
   imports = [
     ./context.nix
     ./theme
+    ./tools/clipboard.nix
     ./tools/fish.nix
     ./tools/git.nix
     ./tools/mcp.nix
