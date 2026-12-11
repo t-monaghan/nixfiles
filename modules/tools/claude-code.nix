@@ -5,6 +5,8 @@
   ...
 }:
 lib.mkIf config.nixfiles.context.role.desktop {
+  home.packages = [pkgs.rtk];
+
   programs.claude-code = {
     enable = true;
     enableMcpIntegration = config.nixfiles.context.role.work;
@@ -13,11 +15,20 @@ lib.mkIf config.nixfiles.context.role.desktop {
       running-scripts-and-commands = ./claude-code-skills/just.md;
     };
 
-    context = ''
-      ${builtins.readFile ./agent-context/shared.md}
+    context =
+      if pkgs.stdenv.hostPlatform.isDarwin
+      then ''
+        ${builtins.readFile ./agent-context/shared.md}
 
-      ${builtins.readFile ./agent-context/claude-code.md}
-    '';
+        ${builtins.readFile ./agent-context/claude-code.md}
+
+        ${builtins.readFile ./agent-context/macos.md}
+      ''
+      else ''
+        ${builtins.readFile ./agent-context/shared.md}
+
+        ${builtins.readFile ./agent-context/claude-code.md}
+      '';
 
     mcpServers.atlassian = {
       url = "https://mcp.atlassian.com/v1/mcp";
@@ -82,6 +93,7 @@ lib.mkIf config.nixfiles.context.role.desktop {
           "Edit(~/.cache/)"
           "Edit(~/.local/state/mise/)"
           "Edit(~/.local/share/direnv/)"
+          "Edit(~/Library/Application Support/rtk/)"
           "Edit(~/Library/Caches/)"
           "Edit(/Users/brew/Library/Caches/)"
         ];
@@ -102,16 +114,29 @@ lib.mkIf config.nixfiles.context.role.desktop {
         // lib.optionalAttrs config.nixfiles.context.role.work {
           "sre-ai-toolkit@sre-ai-toolkit" = true;
         };
-      hooks.SessionStart = [
-        {
-          hooks = [
-            {
-              type = "command";
-              command = "mkdir -p /tmp/claude/zsh && echo 'export TMPPREFIX=/tmp/claude/zsh' >> \"$CLAUDE_ENV_FILE\"";
-            }
-          ];
-        }
-      ];
+      hooks = {
+        SessionStart = [
+          {
+            hooks = [
+              {
+                type = "command";
+                command = "mkdir -p /tmp/claude/zsh && echo 'export TMPPREFIX=/tmp/claude/zsh' >> \"$CLAUDE_ENV_FILE\"";
+              }
+            ];
+          }
+        ];
+        PreToolUse = [
+          {
+            matcher = "Bash";
+            hooks = [
+              {
+                type = "command";
+                command = "${pkgs.rtk}/bin/rtk hook claude";
+              }
+            ];
+          }
+        ];
+      };
       sandbox = {
         autoAllowBashIfSandboxed = true;
         allowUnsandboxedCommands = false;
@@ -125,15 +150,7 @@ lib.mkIf config.nixfiles.context.role.desktop {
           };
         };
         network = {
-          allowedDomains = [
-            "registry.npmjs.org"
-            "proxy.golang.org"
-            "sum.golang.org"
-            "storage.googleapis.com"
-            "github.com"
-            "api.github.com"
-            "raw.githubusercontent.com"
-          ];
+          allowedDomains = (builtins.fromJSON (builtins.readFile ./pi-coding-agent/sandbox.json)).network.allowedDomains;
           allowUnixSockets = [
             "/nix/var/nix/daemon-socket/socket"
             "/tmp/claude/tsx-*"
