@@ -4,10 +4,10 @@
   pkgs,
   ...
 }: let
+  rexAppCli = "${config.home.homeDirectory}/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex";
   shortcutsPopup = pkgs.writeShellApplication {
     name = "rex-shortcuts-popup";
-    runtimeInputs = [pkgs.fzf pkgs.jq]
-      ++ lib.optional pkgs.stdenv.hostPlatform.isDarwin config.programs.rex.package;
+    runtimeInputs = [pkgs.fzf pkgs.jq];
     text = ''
       export REX_SHORTCUT_ROWS=${./rex/shortcut-rows.jq}
       ${builtins.readFile ./rex/show-shortcuts.sh}
@@ -20,14 +20,18 @@
     state_dir="''${XDG_STATE_HOME:-$HOME/.local/state}/rex"
     ${lib.getExe' pkgs.coreutils "mkdir"} -p "$state_dir"
     unset REX_SESSION REX_BLOCK REX_CLIENT
-    exec ${lib.getExe config.programs.rex.package} --autostart=false do ${./rex}/track-sessions.lua --all --fail-fast
+    exec ${lib.escapeShellArg rexAppCli} --autostart=false do ${./rex}/track-sessions.lua --all --fail-fast
   '';
 in {
   programs = lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
     rex = {
       enable = config.nixfiles.context.role.desktop;
+      package = null;
       config = ./rex/init.lua;
     };
+    ssh.includes = lib.mkIf config.nixfiles.context.role.desktop [
+      "${config.home.homeDirectory}/.config/rex/ssh_config"
+    ];
   };
 
   targets = lib.optionalAttrs (pkgs.stdenv.hostPlatform.isDarwin && config.nixfiles.context.role.desktop) {

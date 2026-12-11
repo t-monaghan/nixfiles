@@ -1,6 +1,6 @@
 # Rex shortcuts
 
-On both macOS laptops, Home Manager uses the Rex snapshot input to install the Rex CLI, terminfo entries, and SSH guard. Home Manager installs the Rex Lua configuration and session scripts in `~/.config/rex/`. Install the Rex app separately; the Rex app runs the macOS server. The Home Manager Rex server service stays disabled.
+On both macOS laptops, Home Manager installs the Rex Lua configuration and session scripts in `~/.config/rex/` and includes `~/.config/rex/ssh_config` in `~/.ssh/config`. `programs.rex.package` is `null` so `Rex.app` (installed separately) provides the only macOS `rex` binary and runs the macOS server. Run `rex terminfo setup` once for terminfo and the SSH guard. The Home Manager Rex server service stays disabled.
 
 No shortcut requires a prefix. Hold **Cmd-Shift** for the keys in the first table. The second table lists the other shortcuts. Alt is the Option key on macOS.
 
@@ -70,7 +70,7 @@ Tab labels use `#123 branch` when a PR number is available, or `branch` otherwis
 
 ## Recent-session history
 
-On desktop macOS hosts, Home Manager starts the `rex-session-history` LaunchAgent. It runs `track-sessions.lua` with the Rex CLI from the pinned flake input. It retries when Rex is not running; it does not start or restart Rex Server.
+On desktop macOS hosts, Home Manager starts the `rex-session-history` LaunchAgent. It runs `track-sessions.lua` with `Rex.app`'s bundled `rex` CLI. It retries when Rex is not running; it does not start or restart Rex Server.
 
 The process records session attachments for each Rex app client in `$XDG_STATE_HOME/rex/session-history.json`, or `~/.local/state/rex/session-history.json`. Normal session changes, including picker and mouse selection, attach the app to the selected session. The `last_session` action selects the most recent recorded session other than the current session. Closed sessions are skipped. History survives configuration reloads and process restarts.
 
