@@ -15,6 +15,7 @@ No shortcut requires a prefix. Hold **Cmd-Shift** for the keys in the first tabl
 | `1`–`9` | Select tab |
 | `,` | Rename tab |
 | `s` | Existing Rex session picker |
+| `g` | Clone a GitHub repo (`[org/]repo [dir]`) into `~/dev` and open it in a new session |
 | `a` | Toggle between the two most recently visited sessions |
 | `]` / `[` | Next / previous session in Rex's session order |
 | `Ctrl-n` | New session |

@@ -146,6 +146,7 @@ assert(bindings["cmd+shift+a"].action == "last_session")
 assert(bindings["ctrl+tab"].action == "client.navigate.back")
 assert(bindings["ctrl+shift+tab"].action == "client.navigate.forward")
 assert(bindings["cmd+o"].action == "open_session")
+assert(bindings["cmd+shift+g"].action == "clone_repo")
 assert(bindings["alt+shift+o"] == nil)
 assert(bindings["alt+shift+p"].action == "worktree_picker")
 assert(bindings["cmd+shift+o"] == nil and bindings["cmd+shift+w"] == nil)
@@ -229,6 +230,61 @@ open_session_mock.exec = { ok = true, stdout = table.concat(many, "\\n") .. "\\n
 open_session_mock.pick = nil
 actions.open_session()
 assert(#open_session_mock.last_pick.items == 2000)
+
+-- clone_repo: cancelled or blank input does not create a session
+local created_before = #open_session_mock.created
+open_session_mock.input = nil
+actions.clone_repo()
+assert(open_session_mock.last_input.title == "Clone GitHub repo")
+assert(#open_session_mock.created == created_before)
+open_session_mock.input = "   "
+actions.clone_repo()
+assert(#open_session_mock.created == created_before)
+
+-- clone_repo: bare repo defaults to cultureamp org and clones into ~/dev/<repo>
+open_session_mock.exec = { ok = false }
+open_session_mock.input = "my-repo"
+actions.clone_repo()
+assert(open_session_mock.last_exec.cmd[1] == "test" and open_session_mock.last_exec.cmd[3] == home .. "/dev/my-repo")
+local c1 = open_session_mock.created[#open_session_mock.created]
+local o1 = c1.initial_windows[1].layout.block.options
+assert(c1.label == "my-repo" and o1.cwd == home)
+assert(o1.command[1] == "fish" and o1.command[5] == "https://github.com/cultureamp/my-repo" and o1.command[6] == home .. "/dev/my-repo")
+assert(queued.action == "session.select" and queued.args.session_id == "created:" .. #open_session_mock.created)
+
+-- clone_repo: org/repo with custom dir
+open_session_mock.exec = { ok = false }
+open_session_mock.input = "octocat/hello-world custom-dir"
+actions.clone_repo()
+local c2 = open_session_mock.created[#open_session_mock.created]
+local o2 = c2.initial_windows[1].layout.block.options
+assert(c2.label == "custom-dir")
+assert(o2.command[5] == "https://github.com/octocat/hello-world" and o2.command[6] == home .. "/dev/custom-dir")
+
+-- clone_repo: full HTTPS and SSH URLs strip .git for directory and label
+open_session_mock.exec = { ok = false }
+open_session_mock.input = "https://github.com/octocat/hello-world.git"
+actions.clone_repo()
+local c3 = open_session_mock.created[#open_session_mock.created]
+local o3 = c3.initial_windows[1].layout.block.options
+assert(c3.label == "hello-world")
+assert(o3.command[5] == "https://github.com/octocat/hello-world.git" and o3.command[6] == home .. "/dev/hello-world")
+
+open_session_mock.exec = { ok = false }
+open_session_mock.input = "git@github.com:octocat/ssh-repo.git"
+actions.clone_repo()
+local c4 = open_session_mock.created[#open_session_mock.created]
+local o4 = c4.initial_windows[1].layout.block.options
+assert(c4.label == "ssh-repo")
+assert(o4.command[5] == "git@github.com:octocat/ssh-repo.git" and o4.command[6] == home .. "/dev/ssh-repo")
+
+-- clone_repo: existing directory skips git clone and opens shell in ~/dev/<repo>
+open_session_mock.exec = { ok = true }
+open_session_mock.input = "existing-repo"
+actions.clone_repo()
+local c5 = open_session_mock.created[#open_session_mock.created]
+local o5 = c5.initial_windows[1].layout.block.options
+assert(c5.label == "existing-repo" and o5.cwd == home .. "/dev/existing-repo" and o5.command == nil)
 assert(actions.last_pane == nil)
 
 local ok = pcall(actions.last_session, { client_id = "app", session_id = "a" })
@@ -261,7 +317,7 @@ return { bindings = bindings }
     const result = spawnSync(rex, ["--autostart=false", "do", script, "--json"], { encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
     const { bindings } = JSON.parse(result.stdout);
-    assert.equal(Object.keys(bindings).length, 42);
+    assert.equal(Object.keys(bindings).length, 43);
 
     const normalise = key => key.toLowerCase().split("+")
       .map(part => ({ command: "cmd", option: "alt", control: "ctrl" })[part] ?? part)

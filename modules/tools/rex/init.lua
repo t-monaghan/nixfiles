@@ -172,6 +172,90 @@ rex.action{
   run = open_session,
 }
 
+local function parse_clone_input(raw)
+  local tokens = {}
+  for token in (raw or ""):gmatch("%S+") do
+    tokens[#tokens + 1] = token
+  end
+  local spec = tokens[1]
+  if not spec then
+    return nil
+  end
+
+  local url, default_name
+  if spec:match("^https?://") or spec:match("^git@") then
+    url = spec
+    local clean = spec:gsub("/+$", "")
+    default_name = (clean:match("([^/:]+)$") or clean):gsub("%.git$", "")
+  else
+    local slug = spec:find("/", 1, true) and spec or ("cultureamp/" .. spec)
+    slug = slug:gsub("/+$", "")
+    url = "https://github.com/" .. slug
+    default_name = (slug:match("[^/]+$") or slug):gsub("%.git$", "")
+  end
+
+  local repo_name = tokens[2] or default_name
+  if not repo_name or repo_name == "" or repo_name == "." or repo_name == ".." then
+    return nil
+  end
+  return url, repo_name
+end
+
+local CLONE_FISH_SCRIPT = table.concat({
+  "mkdir -p -- (path dirname -- $argv[2])",
+  "&& git clone -- $argv[1] $argv[2]",
+  "&& cd -- $argv[2];",
+  "if command -q zoxide; and test -d $argv[2]; zoxide add -- $argv[2]; end;",
+  "exec fish -l",
+}, " ")
+
+local function clone_repo()
+  local raw = rex.ui.input({
+    title = "Clone GitHub repo",
+    placeholder = "[org/]repo [dir]",
+    confirm = "Clone",
+  })
+  if raw == nil then
+    return
+  end
+
+  local url, repo_name = parse_clone_input(raw)
+  if not url then
+    return
+  end
+
+  local dev_path = HOME .. "/dev/" .. repo_name
+  local label = repo_name:match("[^/]+$") or repo_name
+  local exists = rex.exec({ "test", "-d", dev_path })
+
+  local options
+  if exists and exists.ok then
+    options = { cwd = dev_path }
+  else
+    options = {
+      cwd = HOME,
+      command = { "fish", "-c", CLONE_FISH_SCRIPT, "--", url, dev_path },
+    }
+  end
+
+  local session = assert(rex.call("session.create", {
+    label = label,
+    initial_windows = {
+      { layout = { block = { flavor = "com.superlogical.terminal.shell", options = options } } },
+    },
+  }))
+  rex.client.queue("session.select", { session_id = session.session_id })
+end
+
+rex.action{
+  name = "clone_repo",
+  title = "Clone GitHub Repo…",
+  description = "Clone a GitHub repository into ~/dev and open it in a new session.",
+  category = "Session",
+  keywords = "clone github repo git new session",
+  run = clone_repo,
+}
+
 local function bind(key, action, args)
   rex.bind("cmd+shift+" .. key, action, args)
 end
@@ -203,6 +287,7 @@ for index = 1, 9 do
 end
 
 bind("s", "session.switch")
+bind("g", "clone_repo")
 rex.bind("cmd+o", "open_session")
 rex.bind("alt+shift+p", "worktree_picker")
 bind("a", "last_session")
