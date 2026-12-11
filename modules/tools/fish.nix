@@ -123,6 +123,31 @@ in {
         mkcd = {
           body = ''mkdir $argv && cd $argv'';
         };
+        osc-run = {
+          description = "Run a command and report its state with OSC 7501";
+          body = ''
+            if not set -q argv[1]
+              echo 'Usage: osc-run COMMAND [ARG ...]' >&2
+              return 2
+            end
+
+            if not isatty stderr
+              $argv
+              return $status
+            end
+
+            set -l report '\033]7501;state=%s:app=fish\033\\'
+            printf "$report" working >&2
+            $argv
+            set -l code $status
+            if test $code -eq 0
+              printf "$report" done >&2
+            else
+              printf "$report" error >&2
+            end
+            return $code
+          '';
+        };
         notify = {
           description = "Run a command and send AWTRIX notification on completion";
           body = ''
@@ -328,6 +353,7 @@ in {
         ci = "gh altar ci > /dev/null 2>&1 & disown";
         dismiss = "curl 'http://192.168.1.97/api/notify/dismiss'";
         n = "notify";
+        o = "osc-run";
         stats = "curl 'http://192.168.1.97/api/stats' | jq";
 
         ns = "tv nix-search-tv";
