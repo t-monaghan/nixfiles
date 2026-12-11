@@ -131,7 +131,7 @@ function render(ctx)' \
         };
 
         focus = {
-          followsMouse = true;
+          followsMouse = false;
           followsWindowToMonitor = true;
           lockModifier = "rightCommand";
           crossesMonitorAtEdge = false;
