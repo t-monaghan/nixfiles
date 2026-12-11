@@ -1,8 +1,7 @@
 ## AWS access
 
 Do not run the `aws` CLI with the plain `bash` tool. The plain `bash` tool has
-no AWS credentials and the pi sandbox network allowlist
-(`~/.pi/agent/sandbox.json`) does not include `*.amazonaws.com`.
+no AWS credentials (`~/.aws` is denied and the sandbox blocks Keychain access).
 
 For any AWS task, use the `aws_bash` tool through `codemode`
 (`tools.aws_bash({ command, profile, region?, timeout? })`). `aws_bash` runs a

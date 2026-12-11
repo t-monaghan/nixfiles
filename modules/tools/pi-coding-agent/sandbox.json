@@ -29,7 +29,10 @@
       "sum.golang.org",
       "*.nixos.org",
       "mcp.atlassian.com",
-      "cultureamp.atlassian.net"
+      "cultureamp.atlassian.net",
+      "*.amazonaws.com",
+      "superlogical.com",
+      "*.superlogical.com"
     ],
     "deniedDomains": []
   },
