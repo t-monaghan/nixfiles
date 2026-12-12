@@ -21,7 +21,7 @@
         if [ -n "''${TMUX:-}" ]; then
           printf '\033Ptmux;\033\033]52;c;'
           base64 | tr -d '\r\n'
-          printf '\007\033\\'
+          printf '\007\033\134'
         else
           printf '\033]52;c;'
           base64 | tr -d '\r\n'
