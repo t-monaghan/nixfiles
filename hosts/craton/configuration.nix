@@ -40,6 +40,13 @@
     options = ["noatime" "nofail" "x-systemd.device-timeout=10s"];
   };
 
+  swapDevices = [
+    {
+      device = "/var/lib/swapfile";
+      size = 4 * 1024;
+    }
+  ];
+
   networking = {
     networkmanager = {
       enable = true;
