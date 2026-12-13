@@ -91,15 +91,22 @@ switch host="":
   fi
 
 # Build craton's NixOS config on dolomite and deploy it over SSH
-deploy-craton host="192.168.1.207":
+deploy-craton action="switch" host="craton.tailfe1871.ts.net":
   #!/usr/bin/env bash
   set -euo pipefail
   if [ "$(hostname -s)" != dolomite ]; then
     echo 'Refusing to deploy craton from outside dolomite (needs dolomite-1 signing key).' >&2
     exit 1
   fi
+  case "{{action}}" in
+    switch|test|boot) ;;
+    *)
+      echo "Unsupported nixos-rebuild action: {{action}} (expected switch, test, or boot)" >&2
+      exit 1
+      ;;
+  esac
   {{just_executable()}} bump craton
-  nixos-rebuild switch --flake .#craton --target-host "tom@{{host}}" --use-substitutes --ask-sudo-password
+  nixos-rebuild "{{action}}" --flake .#craton --target-host "tom@{{host}}" --use-substitutes --ask-sudo-password
 
 news:
   {{homeMan + " news --flake .#" + user}}
