@@ -72,6 +72,16 @@ switch host="":
     {{homeMan}} switch -b bak --flake ".#$host"
   fi
 
+# Build craton's NixOS config on dolomite and deploy it over SSH
+deploy-craton host="192.168.1.207":
+  #!/usr/bin/env bash
+  set -euo pipefail
+  if [ "$(hostname -s)" != dolomite ]; then
+    echo 'Refusing to deploy craton from outside dolomite (needs dolomite-1 signing key).' >&2
+    exit 1
+  fi
+  nixos-rebuild switch --flake .#craton --target-host "tom@{{host}}" --use-substitutes --ask-sudo-password
+
 news:
   {{homeMan + " news --flake .#" + user}}
 
