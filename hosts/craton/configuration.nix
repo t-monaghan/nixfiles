@@ -1,8 +1,15 @@
 {
   inputs,
+  lib,
   pkgs,
   ...
-}: {
+}: let
+  cratonPowerCtl = pkgs.writeShellApplication {
+    name = "craton-power-ctl";
+    runtimeInputs = with pkgs; [coreutils gnugrep iproute2 procps systemd];
+    text = builtins.readFile ./craton-power-ctl.sh;
+  };
+in {
   imports = [
     ./hardware-configuration.nix
     inputs.rex.nixosModules.default
@@ -62,6 +69,28 @@
     hostName = "craton";
     firewall.interfaces.tailscale0.allowedTCPPorts = [45876 8000];
   };
+
+  users.users.powerctl = {
+    isSystemUser = true;
+    group = "powerctl";
+    shell = pkgs.bash;
+    openssh.authorizedKeys.keys = [
+      "restrict,command=\"/run/wrappers/bin/sudo -n --preserve-env=SSH_ORIGINAL_COMMAND,XDG_SESSION_ID ${lib.getExe cratonPowerCtl}\" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII5JFYtnGSlz6Z/qRuusnT1wEdTFJYkRHx3kzCJWVyQa dolomite-craton-power"
+    ];
+  };
+  users.groups.powerctl = {};
+
+  security.sudo.extraRules = [
+    {
+      users = ["powerctl"];
+      commands = [
+        {
+          command = lib.getExe cratonPowerCtl;
+          options = ["NOPASSWD" "SETENV"];
+        }
+      ];
+    }
+  ];
 
   users.users.tom = {
     isNormalUser = true;
@@ -175,6 +204,40 @@
       bindsTo = ["srv-backups.mount"];
       after = ["srv-backups.mount"];
       unitConfig.AssertPathIsMountPoint = "/srv/backups";
+    };
+    craton-backup-wake = {
+      description = "Wake craton for daily Immich backup from dolomite";
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = "${pkgs.coreutils}/bin/true";
+      };
+    };
+    craton-fallback-suspend = {
+      description = "Fallback suspend for craton after daily backup window";
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = "${lib.getExe cratonPowerCtl} fallback-suspend";
+      };
+    };
+  };
+
+  systemd.timers = {
+    craton-backup-wake = {
+      description = "Daily RTC wake timer for craton";
+      wantedBy = ["timers.target"];
+      timerConfig = {
+        OnCalendar = "*-*-* 04:00:00 Australia/Melbourne";
+        WakeSystem = true;
+        Persistent = false;
+      };
+    };
+    craton-fallback-suspend = {
+      description = "Daily fallback suspend timer for craton";
+      wantedBy = ["timers.target"];
+      timerConfig = {
+        OnCalendar = "*-*-* 06:00:00 Australia/Melbourne";
+        Persistent = false;
+      };
     };
   };
 
