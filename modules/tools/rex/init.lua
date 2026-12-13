@@ -275,7 +275,7 @@ rex.bind("ctrl+tab", "client.navigate.back")
 rex.bind("ctrl+shift+tab", "client.navigate.forward")
 rex.bind("cmd+k", "pane.go_to")
 rex.bind("cmd+[Period]", "pane.view_activity")
-rex.bind("cmd+w", "client.window.close")
+rex.bind("cmd+w", "pane.close")
 rex.bind("cmd+shift+f", "pi_kimi_popup")
 rex.bind("alt+shift+[Slash]", "show_shortcuts")
 

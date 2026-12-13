@@ -33,7 +33,7 @@ No shortcut requires a prefix. Hold **Cmd-Shift** for the keys in the first tabl
 | **Cmd-.** | Open Rex's **View Activity** popup |
 | **Cmd-Shift-p** | Rex's native command palette (default) |
 | **Cmd-r** | Rename tab |
-| **Cmd-w** | Close the Rex app window, not the selected tab |
+| **Cmd-w** | Close pane (block) |
 | **Cmd-Shift-f** | Open pi with Kimi K3 in a focused floating terminal |
 | **Alt-Shift-/** (**Alt-?**) | Show configured Rex bindings in a searchable popup; **Esc** closes it |
 | **Alt-Shift-p** | Open a worktree or PR (or create a new branch worktree) as a new tab in the current session |
@@ -41,7 +41,7 @@ No shortcut requires a prefix. Hold **Cmd-Shift** for the keys in the first tabl
 
 **Alt-Shift-r** is reserved for OmniWM's `raiseAllFloatingWindows` action.
 
-These shortcuts do not conflict with the configured OmniWM shortcuts in `modules/tools/omniwm.nix`. OmniWM uses Option for window focus and Control-Option for column selection. Rex uses Cmd-Shift, with Control added for resize and secondary actions, except for Alt-u/i/o for splits, Ctrl-Tab to toggle recent panes, Cmd-k for Go to Anything, Cmd-o to open a zoxide directory as a session, Cmd-. for View Activity, Cmd-r to rename the tab, Cmd-w to close the app window, Alt-Shift-p for the worktree / PR picker, Alt-Shift-/ for the shortcuts popup, and Ctrl-Alt-Shift-w to close a PR / worktree session. OmniWM uses Alt-Shift-w, so Rex adds Control for its close action. This configuration replaces Rex defaults on the same keys. Shortcuts set in the Rex app override this configuration. Existing arrow-key shortcuts remain available.
+These shortcuts do not conflict with the configured OmniWM shortcuts in `modules/tools/omniwm.nix`. OmniWM uses Option for window focus and Control-Option for column selection. Rex uses Cmd-Shift, with Control added for resize and secondary actions, except for Alt-u/i/o for splits, Ctrl-Tab to toggle recent panes, Cmd-k for Go to Anything, Cmd-o to open a zoxide directory as a session, Cmd-. for View Activity, Cmd-r to rename the tab, Cmd-w to close the pane, Alt-Shift-p for the worktree / PR picker, Alt-Shift-/ for the shortcuts popup, and Ctrl-Alt-Shift-w to close a PR / worktree session. OmniWM uses Alt-Shift-w, so Rex adds Control for its close action. This configuration replaces Rex defaults on the same keys. Shortcuts set in the Rex app override this configuration. Existing arrow-key shortcuts remain available.
 
 **Cmd-Shift-f** starts `pi --model github-copilot/kimi-k3` in a new floating terminal inside the current Rex window. The terminal occupies 80 percent of the window width and height. Exit pi to close the terminal. Each press starts a new pi session.
 

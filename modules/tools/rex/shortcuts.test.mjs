@@ -76,7 +76,7 @@ local function load(name)
 end
 load("init.lua")
 assert(bindings["cmd+r"] == "client.tab.rename")
-assert(bindings["cmd+w"] == "client.window.close")
+assert(bindings["cmd+w"] == "pane.close")
 assert(bindings["cmd+shift+f"] == "pi_kimi_popup")
 assert(bindings["cmd+shift+r"] == "client.config.reload")
 assert(bindings["alt+shift+[Slash]"] == "show_shortcuts")
