@@ -10,6 +10,39 @@ homeMan := if which("home-manager") {
   "nix shell nixpkgs#home-manager --command home-manager"
 }
 
+# Bump flake inputs for the current host, then apply the configuration.
+default host="": (bump host) (switch host)
+
+# Bump flake inputs for the current host. Not for Dolomite.
+bump host="":
+  #!/usr/bin/env bash
+  set -euo pipefail
+  host="{{host}}"
+  if [ -z "$host" ]; then
+    if [ -e /etc/NIXOS ]; then
+      host=$(hostname -s)
+    else
+      host="{{user}}"
+    fi
+  fi
+  if [ "$host" = dolomite ]; then
+    echo 'Refusing to bump Dolomite from nixfiles.' >&2
+    exit 1
+  fi
+
+  case "$host" in
+    craton)
+      nix flake update nixpkgs-stable home-manager-stable nixvim-stable rex
+      ;;
+    tom.monaghan1|tmonaghan)
+      nix flake update nixpkgs home-manager nixvim rex imds-broker sandy
+      ;;
+    *)
+      echo "Unknown host context: $host" >&2
+      exit 1
+      ;;
+  esac
+
 # Apply NixOS by hostname, or standalone Home Manager by username. Not for Dolomite.
 switch host="":
   #!/usr/bin/env bash
@@ -33,28 +66,13 @@ switch host="":
     echo 'Refusing to switch Dolomite from nixfiles.' >&2
     exit 1
   fi
-  if [ -e /etc/NIXOS ]; then
-    if [ -z "$host" ]; then
+  if [ -z "$host" ]; then
+    if [ -e /etc/NIXOS ]; then
       host=$local_hostname
-    fi
-  else
-    if [ -z "$host" ]; then
+    else
       host="{{user}}"
     fi
   fi
-
-  case "$host" in
-    craton)
-      nix flake update nixpkgs-stable home-manager-stable nixvim-stable rex
-      ;;
-    tom.monaghan1|tmonaghan)
-      nix flake update nixpkgs home-manager nixvim rex imds-broker sandy
-      ;;
-    *)
-      echo "Unknown host context: $host" >&2
-      exit 1
-      ;;
-  esac
 
   if [ -e /etc/NIXOS ]; then
     run_args=()
@@ -80,6 +98,7 @@ deploy-craton host="192.168.1.207":
     echo 'Refusing to deploy craton from outside dolomite (needs dolomite-1 signing key).' >&2
     exit 1
   fi
+  {{just_executable()}} bump craton
   nixos-rebuild switch --flake .#craton --target-host "tom@{{host}}" --use-substitutes --ask-sudo-password
 
 news:
