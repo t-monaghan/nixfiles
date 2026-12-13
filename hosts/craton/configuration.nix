@@ -158,7 +158,7 @@
     };
     restic.server = {
       enable = true;
-      appendOnly = true;
+      appendOnly = false;
       htpasswd-file = "/var/lib/restic-auth/htpasswd";
       dataDir = "/srv/backups";
     };
