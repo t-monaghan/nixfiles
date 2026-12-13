@@ -12,6 +12,9 @@
     settings = {
       experimental-features = ["nix-command" "flakes"];
       auto-optimise-store = true;
+      extra-trusted-public-keys = [
+        "dolomite-1:A3f4yIwk7+zLCEOlo4EhFKX2JILYE4yYijQT1DZW7a4="
+      ];
     };
     gc = {
       automatic = true;

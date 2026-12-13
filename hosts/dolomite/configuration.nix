@@ -12,6 +12,7 @@
     settings = {
       experimental-features = ["nix-command" "flakes"];
       auto-optimise-store = true;
+      secret-key-files = ["/etc/nix/signing-key.sec"];
     };
     gc = {
       automatic = true;
