@@ -20,9 +20,9 @@ has_interactive_session() {
     fi
   done < <(loginctl list-sessions --no-legend --no-pager 2>/dev/null || true)
 
-  # Check for attached Rex terminal clients.
-  if pgrep -x rex >/dev/null 2>&1; then
-    if ss -Htn state established '( sport = :443 )' 2>/dev/null | grep -q .; then
+  # Check for attached Rex app clients via the local Rex server socket.
+  if [[ -S /run/rex/server.sock ]]; then
+    if REX_SERVER=/run/rex/server.sock rex --autostart=false client ls -q 2>/dev/null | grep -q .; then
       return 0
     fi
   fi
