@@ -37,6 +37,26 @@ switch host="":
     if [ -z "$host" ]; then
       host=$local_hostname
     fi
+  else
+    if [ -z "$host" ]; then
+      host="{{user}}"
+    fi
+  fi
+
+  case "$host" in
+    craton)
+      nix flake update nixpkgs-stable home-manager-stable nixvim-stable rex
+      ;;
+    tom.monaghan1|tmonaghan)
+      nix flake update nixpkgs home-manager nixvim rex imds-broker sandy
+      ;;
+    *)
+      echo "Unknown host context: $host" >&2
+      exit 1
+      ;;
+  esac
+
+  if [ -e /etc/NIXOS ]; then
     run_args=()
     rebuild_args=()
     if [ "$host" = craton ]; then
@@ -49,9 +69,6 @@ switch host="":
       --wait --collect --setenv=PATH=/run/current-system/sw/bin --setenv=SUDO_UID \
       "${run_args[@]}" /run/current-system/sw/bin/nixos-rebuild switch --flake ".#$host" "${rebuild_args[@]}"
   else
-    if [ -z "$host" ]; then
-      host="{{user}}"
-    fi
     {{homeMan}} switch -b bak --flake ".#$host"
   fi
 
