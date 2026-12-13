@@ -3,6 +3,11 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
+    nixpkgs-26-11.url = "github:nixos/nixpkgs/nixos-26.11";
+    home-manager-26-11.url = "github:nix-community/home-manager/release-26.11";
+    home-manager-26-11.inputs.nixpkgs.follows = "nixpkgs-26-11";
+    nixvim-26-11.url = "github:nix-community/nixvim/nixos-26.11";
+    nixvim-26-11.inputs.nixpkgs.follows = "nixpkgs-26-11";
     nixpkgs-stable.url = "github:nixos/nixpkgs/nixos-26.05";
     home-manager-stable.url = "github:nix-community/home-manager/release-26.05";
     home-manager-stable.inputs.nixpkgs.follows = "nixpkgs-stable";
@@ -25,7 +30,12 @@
     ...
   }: let
     mkHost = import ./lib/mkHost.nix inputs;
-    mkNixosHost = import ./lib/mkNixosHost.nix inputs;
+    mkDolomiteHost = import ./lib/mkNixosHost.nix (inputs
+      // {
+        nixpkgs = inputs.nixpkgs-26-11;
+        home-manager = inputs.home-manager-26-11;
+        nixvim = inputs.nixvim-26-11;
+      });
     mkCratonHost = import ./lib/mkNixosHost.nix (inputs
       // {
         nixpkgs = inputs.nixpkgs-stable;
@@ -57,7 +67,7 @@
     };
 
     lib.mkDolomite = {extraModules ? []}:
-      mkNixosHost {
+      mkDolomiteHost {
         modules = [./hosts/dolomite/configuration.nix] ++ extraModules;
       };
     lib.mkCraton = {extraModules ? []}:
