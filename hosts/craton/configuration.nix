@@ -172,7 +172,7 @@ in {
         enable = true;
         hostname = "craton-rex";
         allowTailnetMembers = true;
-        advertiseTags = ["tag:rex"];
+        advertiseTags = ["tag:rex-server"];
       };
     };
     tailscale = {
