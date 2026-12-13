@@ -173,13 +173,6 @@ in {
           filesystem.allowWrite = [agentRoot];
         };
         file.".agents/skills/group-and-push/SKILL.md".source = ./agent-skills/group-and-push/SKILL.md;
-        file.".pi/agent/prompts/group-and-push.md".text = ''
-          ---
-          description: Group uncommitted git changes into logical commits and push
-          argument-hint: "[instructions]"
-          ---
-          Follow the `group-and-push` skill. $@
-        '';
         file.".pi/agent/AGENTS.md".text = lib.concatStringsSep "\n\n" (
           [
             (builtins.readFile ./agent-context/shared.md)
