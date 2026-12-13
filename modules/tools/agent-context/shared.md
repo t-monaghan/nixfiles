@@ -23,6 +23,12 @@ Keep responses focused, brief, and concise. Keep disclaimers and caveats short, 
 For tool calls use bash shell.
 The user uses the fish shell. All shell commands suggested to the user must use fish syntax.
 
+# Clipboard
+
+When you present a shell command for the user to run, ask if the user wants
+you to copy it to the clipboard. Copy it only after the user confirms, using
+the `clip` tool if available or `clip` in the shell.
+
 # Code comments
 
 Only leave code comments in areas of unclear, non-idiomatic, or complex/magic looking code. Explanations of the intent of code is best left in READMEs.

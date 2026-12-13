@@ -214,6 +214,7 @@ in {
       })
       (lib.mkIf (!ctx.role.desktop) {
         file.".pi/agent/sandbox.json".source = ./pi-coding-agent/sandbox.json;
+        file.".pi/agent/extensions/clip.ts".source = ./pi-coding-agent/extensions/clip.ts;
       })
     ];
 }
