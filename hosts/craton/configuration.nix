@@ -78,6 +78,7 @@
     openssh.authorizedKeys.keys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGumOqP9Fp+Ozt4aNyj6CMOdxdcs+LbhZACc4DdgD6U2 tomaghan@gmail.com"
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILA8fMUiRTSP7vgj5ezBhhAeFJNlTQFgjdZf3WeYlHOf #SSH ID - @tmonaghan"
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOXH2Tjp+NORpC+46yyAVzhmQbVQXBRVQaWAhW7RrysD tom@dolomite"
     ];
   };
 
