@@ -96,9 +96,12 @@ in {
         }
         else {
           defaultProvider = "github-copilot";
-          defaultModel = "gpt-6.2-sol";
+          defaultModel = "gemini-4-neon";
           enabledModels =
-            lib.optional (ctx.host == "dolomite") "github-copilot/gpt-6.2-sol"
+            [
+              "github-copilot/gemini-4-neon"
+            ]
+            ++ lib.optional (ctx.host == "dolomite") "github-copilot/gpt-6.2-sol"
             ++ [
               "github-copilot/gpt-6.2-astra"
               "github-copilot/kimi-k3"
