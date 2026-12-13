@@ -48,7 +48,7 @@
       "/nix",
       "/tmp",
       "/var",
-      "~/.agents/skills/rex",
+      "~/.agents/skills",
       "~/.cache",
       "~/.claude",
       "~/.claude.json",

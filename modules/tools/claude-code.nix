@@ -13,6 +13,7 @@ lib.mkIf config.nixfiles.context.role.desktop {
     mutableSettings = true;
     skills = {
       running-scripts-and-commands = ./claude-code-skills/just.md;
+      group-and-push = ./agent-skills/group-and-push/SKILL.md;
     };
 
     context = lib.concatStringsSep "\n\n" (
