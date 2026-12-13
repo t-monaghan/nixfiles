@@ -78,7 +78,7 @@ in
     in
       pkgs.runCommand "omnishell-agenda-widget" {} ''
         mkdir -p "$out"
-        cp "${bundledCalendar}/settings.toml" "$out/settings.toml"
+        cp "${bundledCalendar}/settings.luau" "$out/settings.luau"
         substitute "${bundledCalendar}/init.luau" "$out/init.luau" \
           --replace-fail 'function render(ctx)' '${filterHelper}
 function render(ctx)' \
