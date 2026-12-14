@@ -17,6 +17,13 @@ in {
         };
       };
     })
+    (lib.mkIf (!ctx.role.work) {
+      servers = {
+        up-bank = {
+          url = "https://mcp.up.com.au/mcp";
+        };
+      };
+    })
     (lib.mkIf ctx.role.work {
       servers = {
         agentsview = {
