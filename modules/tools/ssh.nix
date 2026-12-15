@@ -12,6 +12,10 @@ lib.mkIf config.nixfiles.context.role.desktop {
     # match blocks. OrbStack manages this file for its VMs/containers.
     includes = ["~/.orbstack/ssh/config"];
     settings = {
+      craton = {
+        hostname = "craton.tailfe1871.ts.net";
+        user = "tom";
+      };
       dolomite = {
         hostname = "ssh.arkose.cc";
         user = "tom";
