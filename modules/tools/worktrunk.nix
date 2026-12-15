@@ -3,44 +3,36 @@
   pkgs,
   lib,
   ...
-}:
-lib.mkIf config.nixfiles.context.role.desktop {
-  # Worktrunk (`wt`) — git worktree manager for parallel agent workflows.
-  # https://worktrunk.dev
-  #
-  # The user config is managed declaratively via ./worktrunk-config.toml, which
-  # is symlinked (read-only) to ~/.config/worktrunk/config.toml — edit that file
-  # to change settings. Project config (.config/wt.toml) stays per-repo.
-
-  home.packages = [pkgs.worktrunk];
-
-  # Install fish shell integration after home-manager has linked its files, then
-  # layer our own `wt` wrapper on top so NEW worktrees are named by their GitHub
-  # PR number when one exists (see ./worktrunk-wt-wrapper.fish for the rationale).
-  #
-  # Steps (all write regular files into ~/.config/fish/{functions,completions},
-  # which coexist with home-manager's symlinks; idempotent and non-fatal):
-  #   1. `wt config shell install` writes worktrunk's own `wt` function +
-  #      completions.
-  #   2. Re-home worktrunk's `wt` function under `__wt_core` (via `wt config
-  #      shell init`, renaming the definition) so our wrapper can delegate to it
-  #      while keeping worktrunk's cd/exec directive handling intact.
-  #   3. Overwrite the scaffolded `functions/wt.fish` with our PR-naming wrapper.
-  home.activation.worktrunkShellInstall = lib.hm.dag.entryAfter ["writeBoundary"] ''
-    wtbin=${pkgs.worktrunk}/bin/wt
-    fishfns="''${XDG_CONFIG_HOME:-$HOME/.config}/fish/functions"
-    mkdir -p "$fishfns"
-    $wtbin config shell install fish --yes >/dev/null 2>&1 || true
-    if $wtbin config shell init fish 2>/dev/null \
-        | sed 's/^function wt$/function __wt_core/;s/^function wt /function __wt_core /' \
-        > "$fishfns/__wt_core.fish.tmp"; then
-      mv "$fishfns/__wt_core.fish.tmp" "$fishfns/__wt_core.fish"
-    else
-      rm -f "$fishfns/__wt_core.fish.tmp"
-    fi
-    install -m444 ${./worktrunk-wt-wrapper.fish} "$fishfns/wt.fish" || true
+}: let
+  # Generate worktrunk's fish completions and core shell function at build time,
+  # renaming the upstream `wt` function to `__wt_core` so our PR-naming wrapper
+  # (./worktrunk-wt-wrapper.fish) can delegate to it.
+  worktrunkFishIntegration = pkgs.runCommand "worktrunk-fish-integration" {} ''
+    export HOME="$TMPDIR"
+    export XDG_CONFIG_HOME="$TMPDIR/.config"
+    mkdir -p "$out/functions" "$out/completions"
+    ${pkgs.worktrunk}/bin/wt config shell install fish --yes
+    cp "$XDG_CONFIG_HOME/fish/completions/wt.fish" "$out/completions/wt.fish"
+    ${pkgs.worktrunk}/bin/wt config shell init fish \
+      | ${pkgs.gnused}/bin/sed 's/^function wt$/function __wt_core/;s/^function wt /function __wt_core /' \
+      > "$out/functions/__wt_core.fish"
   '';
+in
+  lib.mkIf config.nixfiles.context.role.desktop {
+    # Worktrunk (`wt`) — git worktree manager for parallel agent workflows.
+    # https://worktrunk.dev
+    #
+    # The user config is managed declaratively via ./worktrunk-config.toml, which
+    # is symlinked (read-only) to ~/.config/worktrunk/config.toml — edit that file
+    # to change settings. Project config (.config/wt.toml) stays per-repo.
 
-  # See ./worktrunk-config.toml for the scaffold and inline documentation.
-  xdg.configFile."worktrunk/config.toml".source = ./worktrunk-config.toml;
-}
+    home.packages = [pkgs.worktrunk];
+
+    xdg.configFile = {
+      # See ./worktrunk-config.toml for the scaffold and inline documentation.
+      "worktrunk/config.toml".source = ./worktrunk-config.toml;
+      "fish/completions/wt.fish".source = "${worktrunkFishIntegration}/completions/wt.fish";
+      "fish/functions/__wt_core.fish".source = "${worktrunkFishIntegration}/functions/__wt_core.fish";
+      "fish/functions/wt.fish".source = ./worktrunk-wt-wrapper.fish;
+    };
+  }
