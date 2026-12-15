@@ -36,7 +36,7 @@ in {
   programs.nixvim = {
     enable = true;
     defaultEditor = true;
-    nixpkgs.source = lib.mkIf (host == "craton") pkgs.path;
+    nixpkgs.source = lib.mkIf (host != "dolomite") pkgs.path;
     imports = [
       ./plugins.nix
       ./lsp.nix
