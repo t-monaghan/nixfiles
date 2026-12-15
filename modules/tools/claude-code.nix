@@ -25,8 +25,10 @@ lib.mkIf config.nixfiles.context.role.desktop {
       ++ lib.optional (!config.nixfiles.context.role.work) (builtins.readFile ./agent-context/personal.md)
     );
 
-    mcpServers.atlassian = {
-      url = "https://mcp.atlassian.com/v1/mcp";
+    mcpServers = lib.mkIf config.nixfiles.context.role.work {
+      atlassian = {
+        url = "https://mcp.atlassian.com/v1/mcp";
+      };
     };
 
     settings = {

@@ -2,12 +2,10 @@
   pkgs,
   config,
   lib,
-  colors,
   ...
 }: let
   ctx = config.nixfiles.context;
   isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
-  palette = colors.palettes.dark;
 in {
   imports = [
     ./shell.nix
@@ -37,76 +35,77 @@ in {
     gc.automatic = true;
   };
 
-  home.packages = lib.mkIf ctx.role.desktop (with pkgs; [
-    wakeonlan
-    # GUI apps
-    gum
-    mos
-    betterdisplay
-    (callPackage ./tools/notunes-package.nix {})
-    obsidian
+  home.packages = lib.mkIf ctx.role.desktop (
+    (with pkgs; [
+      wakeonlan
+      # GUI apps
+      gum
+      mos
+      betterdisplay
+      (callPackage ./tools/notunes-package.nix {})
+      obsidian
 
-    # Development tools
-    devbox
-    just
-    pnpm
-    nodejs
-    sandy
-    imds-broker
-    jetbrains-mono
-    nerd-fonts.jetbrains-mono
+      # Development tools
+      devbox
+      just
+      pnpm
+      nodejs
+      jetbrains-mono
+      nerd-fonts.jetbrains-mono
 
-    # Linters
-    golangci-lint
-    golangci-lint-langserver
-    shellcheck
+      # Linters
+      golangci-lint
+      golangci-lint-langserver
+      shellcheck
 
-    # Python LSP tools (formatters are provided via neovim extraPackages)
-    python313
-    python313Packages.python-lsp-ruff
-    python313Packages.pyls-isort
-    python313Packages.black
-  ]);
+      # Python LSP tools (formatters are provided via neovim extraPackages)
+      python313
+      python313Packages.python-lsp-ruff
+      python313Packages.pyls-isort
+      python313Packages.black
+    ])
+    ++ lib.optionals ctx.role.work (with pkgs; [
+      sandy
+      imds-broker
+    ])
+  );
 
-  home.activation.mosDefaults = lib.mkIf isDarwin (lib.hm.dag.entryAfter ["writeBoundary"] ''
-    /usr/bin/defaults write com.caldis.Mos showPreference 0
-    /usr/bin/defaults write com.caldis.Mos SUEnableAutomaticChecks 0
-    /usr/bin/defaults write com.caldis.Mos smoothMouse 1
-    /usr/bin/defaults write com.caldis.Mos smooth 1
-    /usr/bin/defaults write com.caldis.Mos reverse 1
-    /usr/bin/defaults write com.caldis.Mos speed 2.50
-    /usr/bin/defaults write com.caldis.Mos step 35.00
-    /usr/bin/defaults write com.caldis.Mos stepX 10.00
-    /usr/bin/defaults write com.caldis.Mos stepY 10.00
-    /usr/bin/defaults write com.caldis.Mos duration 3.00
-    /usr/bin/defaults write com.caldis.Mos durationTransition 0.30
-  '');
+  targets = lib.optionalAttrs isDarwin {
+    darwin.defaults."com.caldis.Mos" = {
+      showPreference = false;
+      SUEnableAutomaticChecks = false;
+      smoothMouse = true;
+      smooth = true;
+      reverse = true;
+      speed = 2.5;
+      step = 35.0;
+      stepX = 10.0;
+      stepY = 10.0;
+      duration = 3.0;
+      durationTransition = 0.3;
+    };
+  };
 
   services = lib.mkIf ctx.role.desktop {
     home-manager.autoExpire = {
       enable = true;
       store.cleanup = true;
     };
+  };
 
-    jankyborders = {
-      enable = false;
-      settings = {
-        active_color = "0xff${builtins.substring 1 6 palette.base0B}"; # green
-        hidpi = "on";
-        width = 8;
+  xdg.configFile = lib.mkMerge [
+    (lib.mkIf ctx.role.desktop {
+      "raycast-scripts" = {
+        source = ./tools/raycast-scripts;
+        recursive = true;
       };
-    };
-  };
-
-  xdg.configFile = lib.mkIf ctx.role.desktop {
-    "raycast-scripts" = {
-      source = ./tools/raycast-scripts;
-      recursive = true;
-    };
-    "sandy/config.json".text = builtins.toJSON {
-      backend = "docker";
-    };
-  };
+    })
+    (lib.mkIf (ctx.role.desktop && ctx.role.work) {
+      "sandy/config.json".text = builtins.toJSON {
+        backend = "docker";
+      };
+    })
+  ];
 
   programs.antigravity-cli.enable = lib.mkIf ctx.role.desktop true;
 }
