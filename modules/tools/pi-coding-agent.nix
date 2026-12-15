@@ -10,28 +10,26 @@
 }: let
   ctx = config.nixfiles.context;
   isDarwin = pkgs.stdenv.hostPlatform.isDarwin;
-  sandboxSource = ./pi-sandbox;
-  sandboxDir = "${config.home.homeDirectory}/.local/share/pi/extensions/sandbox";
-  installSandbox = pkgs.writeShellScript "install-pi-sandbox" ''
-    set -eu
-    export PATH=${lib.makeBinPath [pkgs.nodejs pkgs.coreutils pkgs.git]}:$PATH
-    source=${sandboxSource}
-    target=${lib.escapeShellArg sandboxDir}
-    revision="$source:${pkgs.nodejs}"
-
-    if [ -f "$target/.installed-revision" ] &&
-       [ "$(cat "$target/.installed-revision")" = "$revision" ] &&
-       [ -d "$target/node_modules" ]; then
-      exit 0
-    fi
-
-    mkdir -p "$target"
-    rm -f "$target/.installed-revision"
-    cp -R --no-preserve=mode "$source/." "$target/"
-    cd "$target"
-    npm ci --include=dev --ignore-scripts=false --no-audit --no-fund
-    printf '%s\n' "$revision" > .installed-revision
-  '';
+  piSandbox = pkgs.buildNpmPackage {
+    pname = "pi-sandbox";
+    version = "0.0.74";
+    src = ./pi-sandbox;
+    npmDeps = pkgs.importNpmLock {
+      npmRoot = ./pi-sandbox;
+    };
+    npmConfigHook = pkgs.importNpmLock.npmConfigHook;
+    buildPhase = ''
+      runHook preBuild
+      ./node_modules/.bin/patch-package
+      runHook postBuild
+    '';
+    installPhase = ''
+      runHook preInstall
+      mkdir -p "$out"
+      cp -R index.ts package.json node_modules "$out/"
+      runHook postInstall
+    '';
+  };
   rtkExtension = pkgs.fetchurl {
     name = "rtk.ts";
     url = "https://raw.githubusercontent.com/rtk-ai/rtk/v1.2.0/hooks/pi/rtk.ts";
@@ -54,7 +52,7 @@
     {
       defaultThinkingLevel = "medium";
       treeFilterMode = "no-tools";
-      packages = [sandboxDir "${pkgs.pi-question}"] ++ config.nixfiles.pi.packages;
+      packages = ["${piSandbox}" "${pkgs.pi-question}"] ++ config.nixfiles.pi.packages;
       quietStartup = true;
       tuiMode = "regular";
       showHardwareCursor = true;
@@ -139,9 +137,6 @@ in {
   in
     lib.mkMerge [
       {
-        activation.piSandboxInstall = lib.hm.dag.entryAfter ["writeBoundary"] ''
-          run ${installSandbox}
-        '';
         file.".pi/agent/settings.json".text =
           builtins.toJSON (sharedPiSettings // config.nixfiles.pi.providerSettings);
         file.".pi/agent/mcp.json".text = builtins.toJSON {

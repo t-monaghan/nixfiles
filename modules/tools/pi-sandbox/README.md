@@ -6,14 +6,12 @@ Commit: `b9bd5741048c7cbf493d9a89dc767ad107a047ef`
 
 ## Installation
 
-Home Manager copies this directory to
-`~/.local/share/pi/extensions/sandbox` and runs `npm ci --include=dev` there on
-both macOS and Dolomite. The copy is writable so npm can install dependencies
-and apply the runtime patch. Installation repeats when the source or Node
-package changes. Pi loads this copy through its package settings.
+`modules/tools/pi-coding-agent.nix` builds this directory in Nix with
+`pkgs.buildNpmPackage` (`pkgs.importNpmLock`), applies the runtime patch with
+`patch-package` during the build, and passes the store path to Pi via
+`settings.json`.
 
 Run `just switch` on macOS, or rebuild Dolomite, then start a new pi process.
-The first activation needs access to the npm registry.
 
 ## Policy
 
