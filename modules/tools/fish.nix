@@ -75,7 +75,7 @@ in {
             set -l hash (print-commit-hash)
             or return $status
 
-            printf '%s' "$hash" | pbcopy
+            printf '%s' "$hash" | clip
           '';
         };
         copy-changed-file-path = {
@@ -107,7 +107,7 @@ in {
             test -n "$selection"
             or return 1
 
-            printf '%s' "$selection" | pbcopy
+            printf '%s' "$selection" | clip
           '';
         };
         fish_greeting = {
@@ -384,6 +384,8 @@ in {
         gfm = "git fetch origin main:main";
         gca = "git commit --amend --no-edit";
         grp = "git restore -p";
+        gcy = "copy-commit-hash";
+        gfy = "copy-changed-file-path";
 
         wts = "wt switch";
         wtsc = "wt switch --create ";
@@ -417,8 +419,6 @@ in {
       }
       // lib.optionalAttrs isDarwin {
         disu = "caffeinate -disu";
-        gcy = "copy-commit-hash";
-        gfy = "copy-changed-file-path";
       }
       // lib.optionalAttrs (builtins.elem ctx.host ["dolomite" "craton"]) {
         logs = "journalctl -n 50 -f -o cat -u";
