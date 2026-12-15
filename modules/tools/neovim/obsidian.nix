@@ -1,6 +1,7 @@
 # `isDarwin` arrives via `_module.args` (see ./default.nix). The Obsidian
 # vault only exists on the Macs, so the plugin stays off on the NixOS box.
 {
+  lib,
   pkgs,
   isDarwin,
   ...
@@ -63,7 +64,7 @@
     };
   };
 
-  keymaps = [
+  keymaps = lib.mkIf isDarwin [
     {
       mode = "n";
       key = "<leader>on";
