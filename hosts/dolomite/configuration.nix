@@ -121,6 +121,17 @@
         PermitRootLogin = "no";
       };
     };
+    syncthing = {
+      enable = true;
+      user = "tom";
+      group = "users";
+      dataDir = "/home/tom";
+      configDir = "/home/tom/.local/state/syncthing";
+      openDefaultPorts = true;
+      overrideDevices = true;
+      overrideFolders = true;
+      settings = import ../../modules/tools/syncthing-settings.nix;
+    };
     adguardhome = {
       enable = true;
       openFirewall = true;
