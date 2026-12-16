@@ -40,9 +40,11 @@ exit ${status}
 `, { mode: 0o755 });
       const result = spawnSync("bash", ["-euo", "pipefail", join(source, "show-shortcuts.sh")], {
         encoding: "utf8",
-        env: { ...process.env, PATH: `${dir}:${process.env.PATH}`,
+        env: {
+          ...process.env, PATH: `${dir}:${process.env.PATH}`,
           REX_SHORTCUT_ROWS: join(source, "shortcut-rows.jq"),
-          FZF_DEFAULT_OPTS: "--bind=esc:ignore", FZF_DEFAULT_OPTS_FILE: "/missing" },
+          FZF_DEFAULT_OPTS: "--bind=esc:ignore", FZF_DEFAULT_OPTS_FILE: "/missing"
+        },
       });
       assert.equal(result.status, status === 2 ? 2 : 0, result.stderr);
     } finally {
@@ -100,7 +102,7 @@ local options = layer.options.layout.block.options
 assert(options.shell == "none")
 assert(#options.command == 3)
 assert(options.command[1] == "pi" and options.command[2] == "--model")
-assert(options.command[3] == "github-copilot/kimi-k3")
+assert(options.command[3] == "github-copilot/claude-haiku-5.5")
 mock.session.new_layer = function() return nil, "layer failed" end
 local ok, err = pcall(actions.pi_kimi_popup, { client_id = "app", session_id = "session" })
 assert(not ok and err == "layer failed")

@@ -89,7 +89,6 @@ in {
             "github-copilot/gemini-4-neon"
             "github-copilot/gpt-6.2-sol"
             "anthropic/claude-fable-5-2"
-            "github-copilot/kimi-k3"
           ];
         }
         else {
@@ -102,7 +101,6 @@ in {
             ++ lib.optional (ctx.host == "dolomite") "github-copilot/gpt-6.2-sol"
             ++ [
               "github-copilot/gpt-6.2-astra"
-              "github-copilot/kimi-k3"
             ];
         };
     };
@@ -127,7 +125,7 @@ in {
     };
     dispatchModel = lib.mkOption {
       type = lib.types.str;
-      default = "github-copilot/kimi-k3";
+      default = "github-copilot/claude-haiku-5.5";
       description = "Default model for asynchronous worktree agents.";
     };
   };
@@ -142,12 +140,12 @@ in {
         file.".pi/agent/mcp.json".text = builtins.toJSON {
           mcpServers =
             (lib.mapAttrs (name: server:
-              lib.filterAttrs (_: value: value != null && value != [] && value != {})
-              (builtins.removeAttrs server ["auth" "lifecycle"])
-              // lib.optionalAttrs (name == "atlassian") {
-                url = "https://mcp.atlassian.com/v1/mcp";
-              })
-            config.programs.mcp.servers)
+                lib.filterAttrs (_: value: value != null && value != [] && value != {})
+                (builtins.removeAttrs server ["auth" "lifecycle"])
+                // lib.optionalAttrs (name == "atlassian") {
+                  url = "https://mcp.atlassian.com/v1/mcp";
+                })
+              config.programs.mcp.servers)
             // lib.optionalAttrs config.nixfiles.pi.homeAssistantMcp {
               home-assistant = {
                 url = "https://hass.arkose.cc/api/mcp";
