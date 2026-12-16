@@ -54,6 +54,20 @@ in {
       have_nerd_font = true;
     };
 
+    clipboard = {
+      register = "unnamedplus";
+      providers =
+        if isDarwin
+        then {
+          pbcopy.enable = true;
+        }
+        else {
+          wl-copy.enable = true;
+          xclip.enable = true;
+          xsel.enable = true;
+        };
+    };
+
     opts = {
       # Force truecolor: base16-nvim uses gui highlights, and Neovim only
       # auto-enables this when $COLORTERM=truecolor is set — which SSH doesn't
@@ -69,15 +83,6 @@ in {
       showcmd = false;
       ruler = false;
       cmdheight = 0;
-      clipboard = {
-        providers = {
-          wl-copy.enable = true;
-          wl-paste.enable = true;
-          xclip.enable = true;
-          xsel.enable = true;
-        };
-        register = "unnamedplus";
-      };
       breakindent = true;
       undofile = true;
       ignorecase = true;
@@ -313,10 +318,6 @@ in {
           hujson = "jsonc",
         },
       })
-
-      vim.schedule(function()
-        vim.opt.clipboard = "unnamedplus"
-      end)
 
       -- Make backgrounds transparent so the terminal shows through
       local function make_transparent()
