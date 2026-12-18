@@ -52,7 +52,19 @@
     {
       defaultThinkingLevel = "medium";
       treeFilterMode = "no-tools";
-      packages = ["${piSandbox}" "${pkgs.pi-question}"] ++ config.nixfiles.pi.packages;
+      packages =
+        [
+          "${piSandbox}"
+          "${pkgs.pi-question}"
+          {
+            source = "git:github.com/mattpocock/skills@main";
+            extensions = [];
+            prompts = [];
+            themes = [];
+            skills = ["skills/productivity/grilling"];
+          }
+        ]
+        ++ config.nixfiles.pi.packages;
       quietStartup = true;
       tuiMode = "regular";
       showHardwareCursor = true;
