@@ -158,7 +158,11 @@
 
   hardware.graphics = {
     enable = true;
-    extraPackages = [pkgs.intel-media-driver]; # to provide transcoding
+    # Comet Lake (Gen9.5 / UHD 630) requires the legacy compute runtime for OpenCL tone mapping
+    extraPackages = with pkgs; [
+      intel-media-driver
+      intel-compute-runtime-legacy1
+    ];
   };
 
   time.timeZone = "Australia/Melbourne";
