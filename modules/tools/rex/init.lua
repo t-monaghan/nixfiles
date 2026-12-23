@@ -140,11 +140,13 @@ rex.action({
 
 local HOME = os.getenv("HOME") or ""
 
-local function open_session()
+local function exec_env()
 	-- The server's PATH may not include the nix profile.
-	local r, err = rex.exec({ "zoxide", "query", "--list" }, {
-		env = { PATH = HOME .. "/.nix-profile/bin:" .. (os.getenv("PATH") or "/usr/bin:/bin") },
-	})
+	return { PATH = HOME .. "/.nix-profile/bin:" .. (os.getenv("PATH") or "/usr/bin:/bin") }
+end
+
+local function open_session()
+	local r, err = rex.exec({ "zoxide", "query", "--list" }, { env = exec_env() })
 	if not (r and r.ok) then
 		rex.log("warn", "open_session: zoxide failed: " .. tostring(r and r.stderr or err))
 		return
@@ -227,19 +229,109 @@ local CLONE_FISH_SCRIPT = table.concat({
 	"exec fish -l",
 }, " ")
 
-local function clone_repo()
-	local raw = rex.ui.input({
-		title = "Clone GitHub repo",
-		placeholder = "[org/]repo [dir]",
-		confirm = "Clone",
+local REFRESH_REPOS_SCRIPT = table.concat({
+	'mkdir -p -- "$(dirname -- "$1")"',
+	'&& tmp="$1.tmp.$$"',
+	'&& if gh repo list cultureamp --no-archived --limit 2000 --json name,nameWithOwner,description > "$tmp" && [ -s "$tmp" ];',
+	'then mv -f -- "$tmp" "$1";',
+	'else rm -f -- "$tmp"; exit 1; fi',
+}, " ")
+
+local function repo_cache_path()
+	local cache = os.getenv("XDG_CACHE_HOME")
+	if not cache or cache == "" then
+		cache = HOME .. "/.cache"
+	end
+	return cache .. "/rex/cultureamp-repos.json"
+end
+
+local function read_repo_cache(path)
+	local file = io.open(path, "r")
+	if not file then
+		return nil
+	end
+	local data = file:read("*a")
+	file:close()
+	if not data or data == "" then
+		return nil
+	end
+	local ok, decoded = pcall(rex.json.decode, data)
+	if not ok or type(decoded) ~= "table" then
+		return nil
+	end
+	return decoded
+end
+
+local function build_repo_items(repos)
+	local items = {}
+	if type(repos) ~= "table" then
+		return items
+	end
+	for _, repo in ipairs(repos) do
+		if #items == 2000 then
+			break
+		end
+		if type(repo) == "table" and type(repo.nameWithOwner) == "string" and repo.nameWithOwner ~= "" then
+			local title = (type(repo.name) == "string" and repo.name ~= "") and repo.name or repo.nameWithOwner
+			local subtitle = (type(repo.description) == "string" and repo.description ~= "")
+				and repo.description
+				or repo.nameWithOwner
+			items[#items + 1] = {
+				id = repo.nameWithOwner,
+				title = title,
+				subtitle = subtitle,
+				icon = "code",
+			}
+		end
+	end
+	return items
+end
+
+local function load_cultureamp_repos(path)
+	local cached = read_repo_cache(path)
+	if cached then
+		return build_repo_items(cached), false
+	end
+
+	local r, err = rex.exec({ "sh", "-c", REFRESH_REPOS_SCRIPT, "_", path }, { env = exec_env() })
+	if not (r and r.ok) then
+		rex.log("warn", "clone_repo: gh repo list failed: " .. tostring(r and r.stderr or err))
+		return {}, false
+	end
+
+	return build_repo_items(read_repo_cache(path)), true
+end
+
+local function refresh_cultureamp_repos_async(path)
+	rex.exec.start({ "sh", "-c", REFRESH_REPOS_SCRIPT, "_", path }, {
+		env = exec_env(),
+		detach = true,
 	})
-	if raw == nil then
+end
+
+local function clone_repo()
+	local cache_path = repo_cache_path()
+	local items, just_fetched = load_cultureamp_repos(cache_path)
+
+	local choice = rex.ui.pick({
+		title = "Clone GitHub repo",
+		placeholder = "Filter cultureamp repos, or type [org/]repo [dir]",
+		confirm = "Clone",
+		items = items,
+		allow_other = true,
+	})
+	if choice == nil then
 		return
 	end
 
+	local raw = type(choice) == "table" and choice.text or choice
 	local url, repo_name = parse_clone_input(raw)
 	if not url then
 		return
+	end
+
+	if not just_fetched then
+		refresh_cultureamp_repos_async(cache_path)
 	end
 
 	local dev_path = HOME .. "/dev/" .. repo_name

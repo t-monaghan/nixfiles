@@ -1,6 +1,6 @@
 import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
@@ -11,6 +11,7 @@ const skip = !rex || !existsSync(rex);
 
 test("Rex direct shortcuts and recent-session history", { skip }, () => {
   const dir = mkdtempSync(join(tmpdir(), "rex-test-"));
+  mkdirSync(join(dir, "rex"), { recursive: true });
   const source = resolve("modules/tools/rex");
   try {
     const script = join(dir, "test.lua");
@@ -28,16 +29,28 @@ local open_session_mock = {
   input = nil,
   logs = {},
   created = {},
+  exec_starts = {},
 }
 local mock = {
   json = json,
   log = function(level, msg)
     table.insert(open_session_mock.logs, { level = level, msg = msg })
   end,
-  exec = function(cmd, opts)
-    open_session_mock.last_exec = { cmd = cmd, opts = opts }
-    return open_session_mock.exec, open_session_mock.exec_err
-  end,
+  exec = setmetatable({
+    start = function(cmd, opts)
+      open_session_mock.last_exec_start = { cmd = cmd, opts = opts }
+      table.insert(open_session_mock.exec_starts, { cmd = cmd, opts = opts })
+      return { pid = 123 }
+    end,
+  }, {
+    __call = function(_, cmd, opts)
+      open_session_mock.last_exec = { cmd = cmd, opts = opts }
+      if type(open_session_mock.exec) == "function" then
+        return open_session_mock.exec(cmd, opts)
+      end
+      return open_session_mock.exec, open_session_mock.exec_err
+    end,
+  }),
   ui = {
     pick = function(opts)
       open_session_mock.last_pick = opts
@@ -231,21 +244,61 @@ open_session_mock.pick = nil
 actions.open_session()
 assert(#open_session_mock.last_pick.items == 2000)
 
--- clone_repo: cancelled or blank input does not create a session
+-- clone_repo: cold cache failure logs warning and still opens picker with allow_other
+local cache_file = ${JSON.stringify(join(dir, "rex", "cultureamp-repos.json"))}
 local created_before = #open_session_mock.created
-open_session_mock.input = nil
+local logs_before = #open_session_mock.logs
+open_session_mock.exec = { ok = false, stderr = "gh auth failed" }
+open_session_mock.pick = nil
 actions.clone_repo()
-assert(open_session_mock.last_input.title == "Clone GitHub repo")
-assert(#open_session_mock.created == created_before)
-open_session_mock.input = "   "
-actions.clone_repo()
-assert(#open_session_mock.created == created_before)
+assert(#open_session_mock.logs == logs_before + 1 and open_session_mock.logs[#open_session_mock.logs].level == "warn")
+assert(open_session_mock.last_pick.title == "Clone GitHub repo" and open_session_mock.last_pick.allow_other == true)
+assert(#open_session_mock.last_pick.items == 0)
+assert(#open_session_mock.created == created_before and #open_session_mock.exec_starts == 0)
 
--- clone_repo: bare repo defaults to cultureamp org and clones into ~/dev/<repo>
+-- clone_repo: cold cache success populates picker and skips redundant background refresh
+open_session_mock.exec = function(cmd)
+  if cmd[1] == "sh" then
+    local f = assert(io.open(cache_file, "w"))
+    f:write(json.encode({
+      { name = "my-repo", nameWithOwner = "cultureamp/my-repo", description = "Main app" },
+      { name = "no-desc", nameWithOwner = "cultureamp/no-desc", description = "" },
+    }))
+    f:close()
+    return { ok = true }
+  end
+  return { ok = false }
+end
+open_session_mock.pick = "cultureamp/my-repo"
+actions.clone_repo()
+assert(#open_session_mock.last_pick.items == 2)
+assert(open_session_mock.last_pick.items[1].id == "cultureamp/my-repo" and open_session_mock.last_pick.items[1].title == "my-repo" and open_session_mock.last_pick.items[1].subtitle == "Main app")
+assert(open_session_mock.last_pick.items[2].subtitle == "cultureamp/no-desc")
+assert(#open_session_mock.exec_starts == 0)
+local c0 = open_session_mock.created[#open_session_mock.created]
+local o0 = c0.initial_windows[1].layout.block.options
+assert(c0.label == "my-repo" and o0.cwd == home)
+assert(o0.command[1] == "fish" and o0.command[5] == "https://github.com/cultureamp/my-repo" and o0.command[6] == home .. "/dev/my-repo")
+assert(queued.action == "session.select" and queued.args.session_id == "created:" .. #open_session_mock.created)
+
+-- clone_repo: warm cache cancels or blank input without refreshing or creating a session
+created_before = #open_session_mock.created
 open_session_mock.exec = { ok = false }
-open_session_mock.input = "my-repo"
+open_session_mock.pick = nil
+actions.clone_repo()
+assert(#open_session_mock.last_pick.items == 2)
+assert(#open_session_mock.created == created_before and #open_session_mock.exec_starts == 0)
+open_session_mock.pick = { text = "   " }
+actions.clone_repo()
+assert(#open_session_mock.created == created_before and #open_session_mock.exec_starts == 0)
+
+-- clone_repo: warm cache typed bare repo defaults to cultureamp org and triggers detached refresh
+open_session_mock.exec = { ok = false }
+open_session_mock.pick = { text = "my-repo" }
 actions.clone_repo()
 assert(open_session_mock.last_exec.cmd[1] == "test" and open_session_mock.last_exec.cmd[3] == home .. "/dev/my-repo")
+assert(#open_session_mock.exec_starts == 1 and open_session_mock.last_exec_start.opts.detach == true)
+assert(open_session_mock.last_exec_start.cmd[1] == "sh" and open_session_mock.last_exec_start.cmd[5] == cache_file)
 local c1 = open_session_mock.created[#open_session_mock.created]
 local o1 = c1.initial_windows[1].layout.block.options
 assert(c1.label == "my-repo" and o1.cwd == home)
@@ -254,7 +307,7 @@ assert(queued.action == "session.select" and queued.args.session_id == "created:
 
 -- clone_repo: org/repo with custom dir
 open_session_mock.exec = { ok = false }
-open_session_mock.input = "octocat/hello-world custom-dir"
+open_session_mock.pick = { text = "octocat/hello-world custom-dir" }
 actions.clone_repo()
 local c2 = open_session_mock.created[#open_session_mock.created]
 local o2 = c2.initial_windows[1].layout.block.options
@@ -263,7 +316,7 @@ assert(o2.command[5] == "https://github.com/octocat/hello-world" and o2.command[
 
 -- clone_repo: full HTTPS and SSH URLs strip .git for directory and label
 open_session_mock.exec = { ok = false }
-open_session_mock.input = "https://github.com/octocat/hello-world.git"
+open_session_mock.pick = { text = "https://github.com/octocat/hello-world.git" }
 actions.clone_repo()
 local c3 = open_session_mock.created[#open_session_mock.created]
 local o3 = c3.initial_windows[1].layout.block.options
@@ -271,7 +324,7 @@ assert(c3.label == "hello-world")
 assert(o3.command[5] == "https://github.com/octocat/hello-world.git" and o3.command[6] == home .. "/dev/hello-world")
 
 open_session_mock.exec = { ok = false }
-open_session_mock.input = "git@github.com:octocat/ssh-repo.git"
+open_session_mock.pick = { text = "git@github.com:octocat/ssh-repo.git" }
 actions.clone_repo()
 local c4 = open_session_mock.created[#open_session_mock.created]
 local o4 = c4.initial_windows[1].layout.block.options
@@ -280,7 +333,7 @@ assert(o4.command[5] == "git@github.com:octocat/ssh-repo.git" and o4.command[6] 
 
 -- clone_repo: existing directory skips git clone and opens shell in ~/dev/<repo>
 open_session_mock.exec = { ok = true }
-open_session_mock.input = "existing-repo"
+open_session_mock.pick = { text = "existing-repo" }
 actions.clone_repo()
 local c5 = open_session_mock.created[#open_session_mock.created]
 local o5 = c5.initial_windows[1].layout.block.options
@@ -314,7 +367,10 @@ fail_list.value = true
 assert(not pcall(actions.last_session, { client_id = "app", session_id = "a" }))
 return { bindings = bindings }
 `);
-    const result = spawnSync(rex, ["--autostart=false", "do", script, "--json"], { encoding: "utf8" });
+    const result = spawnSync(rex, ["--autostart=false", "do", script, "--json"], {
+      encoding: "utf8",
+      env: { ...process.env, XDG_CACHE_HOME: dir },
+    });
     assert.equal(result.status, 0, result.stderr);
     const { bindings } = JSON.parse(result.stdout);
     assert.equal(Object.keys(bindings).length, 44);
