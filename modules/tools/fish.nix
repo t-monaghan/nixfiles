@@ -350,6 +350,8 @@ in {
         nv = "nvim";
         nd = "sesh connect notes";
 
+        ts = "tailscale";
+
         ci = "gh altar ci > /dev/null 2>&1 & disown";
         dismiss = "curl 'http://192.168.1.97/api/notify/dismiss'";
         n = "notify";
