@@ -7,7 +7,7 @@
 }: let
   cratonPowerCtl = pkgs.writeShellApplication {
     name = "craton-power-ctl";
-    runtimeInputs = with pkgs; [config.services.rex.package coreutils gnugrep iproute2 systemd];
+    runtimeInputs = with pkgs; [config.services.rex.package coreutils gnugrep iproute2 jq systemd];
     text = builtins.readFile ./craton-power-ctl.sh;
   };
 in {
