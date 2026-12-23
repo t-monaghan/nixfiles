@@ -147,7 +147,7 @@ assert(bindings["ctrl+tab"].action == "client.navigate.back")
 assert(bindings["ctrl+shift+tab"].action == "client.navigate.forward")
 assert(bindings["cmd+o"].action == "open_session")
 assert(bindings["cmd+shift+g"].action == "clone_repo")
-assert(bindings["alt+shift+o"] == nil)
+assert(bindings["alt+shift+o"].action == "worktree_picker_repo")
 assert(bindings["alt+shift+p"].action == "worktree_picker")
 assert(bindings["cmd+shift+o"] == nil and bindings["cmd+shift+w"] == nil)
 assert(bindings["cmd+shift+ctrl+j"].action == "pane.resize")
@@ -189,7 +189,7 @@ assert(bindings["cmd+shift+ctrl+n"].action == "session.new")
 assert(bindings["alt+shift+c"] == nil)
 assert(bindings["cmd+shift+r"].action == "client.config.reload")
 for key in pairs(bindings) do
-  assert((key == "alt+u" or key == "alt+i" or key == "alt+o" or key == "cmd+k" or key == "cmd+o" or key == "cmd+r" or key == "cmd+w" or key == "alt+shift+p"
+  assert((key == "alt+u" or key == "alt+i" or key == "alt+o" or key == "cmd+k" or key == "cmd+o" or key == "cmd+r" or key == "cmd+w" or key == "alt+shift+p" or key == "alt+shift+o"
     or key == "alt+shift+[Slash]" or key == "alt+shift+ctrl+w" or key == "ctrl+tab" or key == "ctrl+shift+tab" or key == "cmd+[Period]"
     or key:find("cmd+shift+", 1, true) == 1) and not key:find(">", 1, true))
 end
@@ -317,7 +317,7 @@ return { bindings = bindings }
     const result = spawnSync(rex, ["--autostart=false", "do", script, "--json"], { encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
     const { bindings } = JSON.parse(result.stdout);
-    assert.equal(Object.keys(bindings).length, 43);
+    assert.equal(Object.keys(bindings).length, 44);
 
     const normalise = key => key.toLowerCase().split("+")
       .map(part => ({ command: "cmd", option: "alt", control: "ctrl" })[part] ?? part)

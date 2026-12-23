@@ -37,6 +37,7 @@ No shortcut requires a prefix. Hold **Cmd-Shift** for the keys in the first tabl
 | **Cmd-Shift-f** | Open pi with Kimi K3 in a focused floating terminal |
 | **Alt-Shift-/** (**Alt-?**) | Show configured Rex bindings in a searchable popup; **Esc** closes it |
 | **Alt-Shift-p** | Open a worktree or PR (or create a new branch worktree) as a new tab in the current session |
+| **Alt-Shift-o** | Always pick a repository under `~/dev`, then open or create a worktree / PR in its own session |
 | **Ctrl-Alt-Shift-w** | Close current PR / worktree session |
 
 **Alt-Shift-r** is reserved for OmniWM's `raiseAllFloatingWindows` action.
@@ -53,7 +54,7 @@ Enable **New Quick Switcher** in the Rex command palette to make **Go to Anythin
 
 Press **Alt-Shift-p** to open Rex's native picker (`rex.ui.pick`) for worktrees and open GitHub PRs, and open the selection as a new tab in the current session.
 
-When the focused terminal's local foreground process is inside a Git repository, the picker uses that repository directly. Otherwise (no local directory, not a Git repository, or inside SSH / Mosh), it first asks you to pick a repository from zoxide entries under `~/dev`.
+When the focused terminal's local foreground process is inside a Git repository, **Alt-Shift-p** uses that repository directly. Otherwise (no local directory, not a Git repository, or inside SSH / Mosh), it first asks you to pick a repository from zoxide entries under `~/dev`. Press **Alt-Shift-o** to always pick a repository under `~/dev` first and open the selection in its own session (`repo #123` or `repo: branch`), reusing an existing session with the same label if one is open.
 
 In the worktree / PR picker:
 

@@ -97,7 +97,7 @@ local function build_items(worktrees, prs)
         detail = detail,
         icon = "branch",
       }
-      meta[id] = { path = item.worktree.path, label = title }
+      meta[id] = { path = item.worktree.path, label = title, branch = branch, pr_num = pr_num }
     end
   end
 
@@ -113,11 +113,21 @@ local function build_items(worktrees, prs)
         detail = "open PR",
         icon = "branch",
       }
-      meta[id] = { number = num, label = title }
+      meta[id] = { number = num, label = title, branch = pr.headRefName, pr_num = num }
     end
   end
 
   return items, meta
+end
+
+local function repo_name(worktrees, repodir)
+  for _, item in ipairs((worktrees and worktrees.items) or {}) do
+    if item.worktree and item.worktree.main and item.worktree.path then
+      local name = item.worktree.path:match("[^/]+$")
+      if name and name ~= "" then return name end
+    end
+  end
+  return repodir:match("[^/]+$") or repodir
 end
 
 local function switch_worktree(repodir, target, create)
@@ -135,12 +145,18 @@ local function switch_worktree(repodir, target, create)
   return decoded.path
 end
 
-local function open_worktree_tab(ctx)
-  if not ctx.session_id then
+local function open_worktree(ctx, args)
+  local new_session = args and args.new_session
+  if not new_session and not ctx.session_id then
     error("A Rex session is required", 0)
   end
 
-  local repodir = resolve_current_repo(ctx) or pick_repo()
+  local repodir
+  if args and args.pick_repo then
+    repodir = pick_repo()
+  else
+    repodir = resolve_current_repo(ctx) or pick_repo()
+  end
   if not repodir then return end
 
   local wt_res, wt_err = run({ "wt", "list", "--format=json" }, repodir)
@@ -161,16 +177,16 @@ local function open_worktree_tab(ctx)
 
   local items, meta = build_items(worktrees, prs)
   local choice = rex.ui.pick({
-    title = "Open worktree tab",
+    title = new_session and "Open worktree session" or "Open worktree tab",
     placeholder = "Filter worktrees / PRs, or type a branch to create",
     items = items,
     allow_other = true,
   })
   if choice == nil then return end
 
-  local path, label
+  local path, label, branch, pr_num
   if type(choice) == "table" then
-    local branch = trim(choice.text)
+    branch = trim(choice.text)
     if branch == "" then return end
     local ref = run({ "git", "rev-parse", "--verify", "--quiet", branch .. "^{commit}" }, repodir)
     local exists = ref and ref.ok
@@ -178,13 +194,49 @@ local function open_worktree_tab(ctx)
     label = branch
   elseif choice:sub(1, 3) == "wt:" then
     local info = meta[choice]
-    path, label = info.path, info.label
+    path, label, branch, pr_num = info.path, info.label, info.branch, info.pr_num
   elseif choice:sub(1, 3) == "pr:" then
     local info = meta[choice]
     path = switch_worktree(repodir, "pr:" .. info.number, false)
-    label = info.label
+    label, branch, pr_num = info.label, info.branch, info.pr_num
   else
     return
+  end
+
+  if new_session then
+    local repo = repo_name(worktrees, repodir)
+    local session_label = pr_num and (repo .. " #" .. pr_num) or (repo .. ": " .. branch)
+    local list_res, list_err = rex.call("session.list")
+    if not list_res then error(list_err, 0) end
+    local session_id
+    for _, session in ipairs(list_res.sessions or {}) do
+      if session.label == session_label then
+        session_id = session.session_id
+        break
+      end
+    end
+    local result
+    if not session_id then
+      local created, create_err = rex.call("session.create", {
+        label = session_label,
+        initial_windows = {
+          {
+            window_label = label,
+            layout = {
+              block = {
+                flavor = "com.superlogical.terminal.shell",
+                options = { cwd = path },
+              },
+            },
+          },
+        },
+      })
+      if not created then error(create_err, 0) end
+      session_id = created.session_id
+      result = created
+    end
+    rex.client.queue("session.select", { session_id = session_id })
+    return result or { session_id = session_id }
   end
 
   local result, err = rex.call("session.new_window", {
@@ -228,5 +280,16 @@ rex.action{
   description = "Pick a worktree or open PR, or type a new branch name to create one in a new tab.",
   category = "Session",
   keywords = "worktree pr branch tab git",
-  run = open_worktree_tab,
+  run = open_worktree,
+}
+
+rex.action{
+  name = "worktree_picker_repo",
+  title = "Open Worktree Session in Repo…",
+  description = "Pick a repository, then pick a worktree or open PR, or type a new branch name to open it in its own session.",
+  category = "Session",
+  keywords = "worktree pr branch session git repo repository",
+  run = function(ctx)
+    return open_worktree(ctx, { pick_repo = true, new_session = true })
+  end,
 }

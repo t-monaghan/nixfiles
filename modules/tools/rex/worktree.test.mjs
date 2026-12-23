@@ -15,7 +15,7 @@ test("worktree_picker opens existing worktrees, PRs, and creates missing branche
     const script = join(dir, "test.lua");
     writeFileSync(script, `
 local json = rex.json
-local actions, windows, queued, started, picks, execs, logs = {}, {}, {}, {}, {}, {}, {}
+local actions, windows, sessions, created_sessions, queued, started, picks, execs, logs = {}, {}, {}, {}, {}, {}, {}, {}, {}
 local state = {
   process = { foreground = { name = "fish", cwd = "/home/user/dev/repo/src" } },
   git_root = { ok = true, stdout = "/home/user/dev/repo\\n" },
@@ -86,9 +86,20 @@ local mock = {
     end,
   },
   call = function(method, args)
-    assert(method == "session.new_window", "Unexpected API call: " .. method)
-    windows[#windows + 1] = args
-    return { window_id = "win:" .. #windows }
+    if method == "session.new_window" then
+      windows[#windows + 1] = args
+      return { window_id = "win:" .. #windows }
+    end
+    if method == "session.list" then
+      return { sessions = sessions }
+    end
+    if method == "session.create" then
+      created_sessions[#created_sessions + 1] = args
+      local created = { session_id = "new-sess:" .. #created_sessions, label = args.label }
+      sessions[#sessions + 1] = created
+      return created
+    end
+    error("Unexpected API call: " .. method)
   end,
 }
 local env = setmetatable({ rex = mock }, { __index = _G })
@@ -160,6 +171,48 @@ state.gh_prs = { ok = false, stdout = "", stderr = "offline" }
 state.pick_queue = { nil }
 actions.worktree_picker(ctx)
 assert(#picks[#picks].items == 4)
+
+-- 7. worktree_picker_repo always prompts for repository and opens in its own session
+before_windows = #windows
+state.process = { foreground = { name = "fish", cwd = "/home/user/dev/repo" } }
+state.gh_prs = {
+  ok = true,
+  stdout = json.encode({
+    { number = 12, headRefName = "feature", state = "OPEN", title = "Feature", updatedAt = "2026-01-02" },
+    { number = 13, headRefName = "new-pr", state = "OPEN", title = "New PR", updatedAt = "2026-01-03" },
+  }),
+}
+state.pick_queue = { nil }
+actions.worktree_picker_repo(ctx)
+assert(picks[#picks].title == "Select repository")
+assert(#windows == before_windows and #created_sessions == 0)
+
+-- Opens PR worktree as "repo #12" session
+state.pick_queue = { "/home/user/dev/other", "wt:/home/user/dev/repo/.worktrees/feature" }
+actions.worktree_picker_repo(ctx)
+assert(picks[#picks - 1].title == "Select repository")
+assert(picks[#picks].title == "Open worktree session")
+assert(#windows == before_windows)
+assert(#created_sessions == 1)
+assert(created_sessions[1].label == "repo #12")
+assert(created_sessions[1].initial_windows[1].window_label == "#12 feature")
+assert(created_sessions[1].initial_windows[1].layout.block.options.cwd == "/home/user/dev/repo/.worktrees/feature")
+assert(queued[#queued].action == "session.select" and queued[#queued].args.session_id == "new-sess:1")
+
+-- Reuses existing session with matching label instead of creating a duplicate
+state.pick_queue = { "/home/user/dev/other", "wt:/home/user/dev/repo/.worktrees/feature" }
+actions.worktree_picker_repo(ctx)
+assert(#created_sessions == 1)
+assert(queued[#queued].action == "session.select" and queued[#queued].args.session_id == "new-sess:1")
+
+-- Opens non-PR worktree as "repo: branch" session
+state.pick_queue = { "/home/user/dev/other", "wt:/home/user/dev/repo" }
+actions.worktree_picker_repo({})
+assert(#created_sessions == 2)
+assert(created_sessions[2].label == "repo: main")
+assert(created_sessions[2].initial_windows[1].window_label == "main")
+assert(created_sessions[2].initial_windows[1].layout.block.options.cwd == "/home/user/dev/repo")
+assert(queued[#queued].action == "session.select" and queued[#queued].args.session_id == "new-sess:2")
 
 return { ok = true }
 `);
