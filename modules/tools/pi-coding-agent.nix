@@ -43,7 +43,6 @@
   };
   sharedExtensions =
     [
-      "${jayPi}/agent/extensions/aws.ts"
       "${jayPi}/agent/extensions/session-title.ts"
     ]
     ++ lib.optional isDarwin "${jayPi}/agent/extensions/no-sleep.ts"

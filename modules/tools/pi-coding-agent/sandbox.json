@@ -30,9 +30,6 @@
       "*.nixos.org",
       "mcp.atlassian.com",
       "cultureamp.atlassian.net",
-      "*.amazonaws.com",
-      "superlogical.com",
-      "*.superlogical.com",
       "craton-rex.tailfe1871.ts.net",
       "dolomite-rex-1.tailfe1871.ts.net"
     ],
@@ -102,7 +99,6 @@
       ".env",
       ".env.*",
       "./.pi/sandbox.json",
-      "~/.pi/agent/aws.json",
       "~/.pi/agent/sandbox.json"
     ]
   }
